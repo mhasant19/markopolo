@@ -119,11 +119,17 @@ def application(test_database_engine: Engine) -> Iterator[FastAPI]:
         payments_base_url="http://localhost:9000",
         llm_primary_base_url="http://primary.test/v1",
         llm_primary_model="test/primary",
+        llm_policy_judge_1_base_url="http://judge-1.test/v1",
+        llm_policy_judge_1_model="test/judge-1",
+        llm_policy_judge_2_base_url="http://judge-2.test/v1",
+        llm_policy_judge_2_model="test/judge-2",
         llm_fallback_base_url="http://fallback.test/v1",
         llm_fallback_model="test/fallback",
         webhook_secret_key=TEST_WEBHOOK_KEY,
         admin_password=TEST_ADMIN_PASSWORD,
         llm_primary_api_key="test-primary-llm-key",
+        llm_policy_judge_1_api_key="test-judge-1-llm-key",
+        llm_policy_judge_2_api_key="test-judge-2-llm-key",
         llm_fallback_api_key="test-fallback-llm-key",
     )
 

@@ -16,6 +16,9 @@ PAYMENT_CALL_TIMEOUT_SECONDS = 5
 
 # The model.
 MODEL_CALL_TIMEOUT_SECONDS = 8
+# A model whose answer arrives but cannot be used is asked once more. After the second
+# unusable answer the request goes to a human.
+MODEL_ANSWER_MAX_ATTEMPTS = 2
 PROMPT_VERSION = "v1"
 RECENT_MESSAGES_SHOWN_TO_MODEL = 5
 MAX_AVERAGE_COST_PER_MESSAGE_USD = Decimal("0.005")

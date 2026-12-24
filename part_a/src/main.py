@@ -11,6 +11,8 @@ configure_logging(
         settings.webhook_secret_key.get_secret_value(),
         settings.admin_password.get_secret_value(),
         settings.llm_primary_api_key.get_secret_value(),
+        settings.llm_policy_judge_1_api_key.get_secret_value(),
+        settings.llm_policy_judge_2_api_key.get_secret_value(),
         settings.llm_fallback_api_key.get_secret_value(),
     ]
 )

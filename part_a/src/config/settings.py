@@ -31,10 +31,19 @@ class Settings(DatabaseSettings):
 
     payments_base_url: RequiredText
 
-    # The fallback is asked when the primary does not answer. Each model has its own address and
-    # key, because a fallback at another provider also covers an outage of the whole provider.
+    # Four models, each with one job. Each has its own address and key, so any of them can
+    # move to another provider with no code change.
+
+    # Reads the customer's message and names the action.
     llm_primary_base_url: RequiredText
     llm_primary_model: RequiredText
+    # The two policy judges. Each checks an action against the policy text.
+    llm_policy_judge_1_base_url: RequiredText
+    llm_policy_judge_1_model: RequiredText
+    llm_policy_judge_2_base_url: RequiredText
+    llm_policy_judge_2_model: RequiredText
+    # Takes over when one of the three above is unavailable. A fallback at another provider
+    # also covers an outage of the whole provider.
     llm_fallback_base_url: RequiredText
     llm_fallback_model: RequiredText
 
@@ -42,8 +51,10 @@ class Settings(DatabaseSettings):
     webhook_secret_key: RequiredSecret
     # Lets a person use the admin endpoints, which includes approving refunds.
     admin_password: RequiredSecret
-    # The same value twice when both models come from one provider.
+    # The same value several times when the models come from one provider.
     llm_primary_api_key: RequiredSecret
+    llm_policy_judge_1_api_key: RequiredSecret
+    llm_policy_judge_2_api_key: RequiredSecret
     llm_fallback_api_key: RequiredSecret
 
     @model_validator(mode="after")
@@ -52,5 +63,27 @@ class Settings(DatabaseSettings):
 
         if self.webhook_secret_key == self.admin_password:
             raise ValueError("WEBHOOK_SECRET_KEY and ADMIN_PASSWORD must be different values")
+
+        return self
+
+    @model_validator(mode="after")
+    def _policy_answers_must_come_from_different_models(self) -> Self:
+        """Two answers from one model tend to share a mistake, so they are not agreement.
+
+        An action needs two policy answers that agree. They come from the two judges, or from
+        one judge and the fallback standing in for the other. So all three must differ.
+        """
+
+        models_that_can_answer = {
+            self.llm_policy_judge_1_model,
+            self.llm_policy_judge_2_model,
+            self.llm_fallback_model,
+        }
+
+        if len(models_that_can_answer) < 3:
+            raise ValueError(
+                "LLM_POLICY_JUDGE_1_MODEL, LLM_POLICY_JUDGE_2_MODEL and LLM_FALLBACK_MODEL "
+                "must be three different models"
+            )
 
         return self

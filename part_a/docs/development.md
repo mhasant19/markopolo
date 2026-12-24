@@ -19,6 +19,16 @@ Fill in the empty values in `.env` first. The app refuses to start while one is 
 `WEBHOOK_SECRET_KEY` and `ADMIN_PASSWORD` are the same. Migrations, `cli.py` and the tests need
 only `DATABASE_URL`.
 
+The app uses four models, each set by its own `LLM_..._BASE_URL`, `LLM_..._MODEL` and
+`LLM_..._API_KEY`:
+
+- `PRIMARY` reads the customer's message.
+- `POLICY_JUDGE_1` and `POLICY_JUDGE_2` check an action against the brand's policy.
+- `FALLBACK` takes over when one of the other three is unavailable.
+
+The two policy judges and the fallback must be three different models, or the app refuses to
+start. The primary may be the same model as one of them.
+
 ```sh
 docker compose -f docker-compose.dev.yaml up --watch
 curl http://localhost:8000/health

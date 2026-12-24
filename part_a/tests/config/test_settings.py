@@ -10,11 +10,17 @@ COMPLETE_ENVIRONMENT = {
     "PAYMENTS_BASE_URL": "http://localhost:9000",
     "LLM_PRIMARY_BASE_URL": "http://primary.test/v1",
     "LLM_PRIMARY_MODEL": "test/primary",
+    "LLM_POLICY_JUDGE_1_BASE_URL": "http://judge-1.test/v1",
+    "LLM_POLICY_JUDGE_1_MODEL": "test/judge-1",
+    "LLM_POLICY_JUDGE_2_BASE_URL": "http://judge-2.test/v1",
+    "LLM_POLICY_JUDGE_2_MODEL": "test/judge-2",
     "LLM_FALLBACK_BASE_URL": "http://fallback.test/v1",
     "LLM_FALLBACK_MODEL": "test/fallback",
     "WEBHOOK_SECRET_KEY": "the-webhook-key",
     "ADMIN_PASSWORD": "the-admin-password",
     "LLM_PRIMARY_API_KEY": "the-primary-llm-key",
+    "LLM_POLICY_JUDGE_1_API_KEY": "the-judge-1-llm-key",
+    "LLM_POLICY_JUDGE_2_API_KEY": "the-judge-2-llm-key",
     "LLM_FALLBACK_API_KEY": "the-fallback-llm-key",
 }
 
@@ -47,3 +53,28 @@ def test_one_secret_cannot_serve_both_purposes(monkeypatch: pytest.MonkeyPatch) 
     assert "the-webhook-key" not in str(raised.value)
     assert "the-primary-llm-key" not in str(raised.value)
     assert "the-fallback-llm-key" not in str(raised.value)
+
+
+@pytest.mark.parametrize(
+    ("name", "same_as"),
+    [
+        ("LLM_POLICY_JUDGE_2_MODEL", "LLM_POLICY_JUDGE_1_MODEL"),
+        ("LLM_FALLBACK_MODEL", "LLM_POLICY_JUDGE_1_MODEL"),
+        ("LLM_FALLBACK_MODEL", "LLM_POLICY_JUDGE_2_MODEL"),
+    ],
+)
+def test_policy_judges_and_fallback_must_be_three_different_models(
+    monkeypatch: pytest.MonkeyPatch, name: str, same_as: str
+) -> None:
+    monkeypatch.setenv(name, COMPLETE_ENVIRONMENT[same_as])
+
+    with pytest.raises(ValidationError, match="three different models"):
+        Settings(_env_file=None)
+
+
+def test_primary_model_may_also_be_a_policy_judge(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reading a message and judging a policy are different jobs, so one model may do both."""
+
+    monkeypatch.setenv("LLM_PRIMARY_MODEL", COMPLETE_ENVIRONMENT["LLM_POLICY_JUDGE_1_MODEL"])
+
+    assert Settings(_env_file=None).llm_primary_model == "test/judge-1"
