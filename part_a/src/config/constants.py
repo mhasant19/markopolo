@@ -1,0 +1,28 @@
+"""Every limit, timeout and retry count of the service, defined once.
+
+These do not differ between deployments, so they are not environment variables.
+"""
+
+from decimal import Decimal
+
+# Refunds. An amount above the limit always waits for a human approver.
+REFUND_APPROVAL_LIMIT_BDT = 2_000
+REFUND_MAX_ATTEMPTS = 8
+# The wait doubles after each attempt until it reaches this value.
+REFUND_RETRY_MAX_WAIT_SECONDS = 60
+REFUND_WORKER_INTERVAL_SECONDS = 1
+
+PAYMENT_CALL_TIMEOUT_SECONDS = 5
+
+# The model.
+MODEL_CALL_TIMEOUT_SECONDS = 8
+PROMPT_VERSION = "v1"
+RECENT_MESSAGES_SHOWN_TO_MODEL = 5
+MAX_AVERAGE_COST_PER_MESSAGE_USD = Decimal("0.005")
+
+MESSAGE_MAX_CHARACTERS = 4_000
+
+# Requests and database connections. A request beyond the 60 connections waits for one.
+MAX_CONCURRENT_REQUESTS = 100
+DATABASE_POOL_SIZE = 20
+DATABASE_POOL_MAX_OVERFLOW = 40
