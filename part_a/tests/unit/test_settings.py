@@ -1,0 +1,49 @@
+"""Checks that the app refuses to start on incomplete settings."""
+
+import pytest
+from pydantic import ValidationError
+
+from src.config.settings import Settings
+
+COMPLETE_ENVIRONMENT = {
+    "DATABASE_URL": "postgresql+psycopg://user:password@localhost/database",
+    "PAYMENTS_BASE_URL": "http://localhost:9000",
+    "LLM_PRIMARY_BASE_URL": "http://primary.test/v1",
+    "LLM_PRIMARY_MODEL": "test/primary",
+    "LLM_FALLBACK_BASE_URL": "http://fallback.test/v1",
+    "LLM_FALLBACK_MODEL": "test/fallback",
+    "WEBHOOK_SECRET_KEY": "the-webhook-key",
+    "ADMIN_PASSWORD": "the-admin-password",
+    "LLM_PRIMARY_API_KEY": "the-primary-llm-key",
+    "LLM_FALLBACK_API_KEY": "the-fallback-llm-key",
+}
+
+
+@pytest.fixture(autouse=True)
+def complete_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name, value in COMPLETE_ENVIRONMENT.items():
+        monkeypatch.setenv(name, value)
+
+
+def test_complete_settings_are_accepted() -> None:
+    assert Settings(_env_file=None).payments_base_url == "http://localhost:9000"
+
+
+@pytest.mark.parametrize("name", COMPLETE_ENVIRONMENT)
+def test_an_empty_value_is_refused(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    monkeypatch.setenv(name, "")
+
+    with pytest.raises(ValidationError, match=name.lower()):
+        Settings(_env_file=None)
+
+
+def test_one_secret_cannot_serve_both_purposes(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ADMIN_PASSWORD", COMPLETE_ENVIRONMENT["WEBHOOK_SECRET_KEY"])
+
+    with pytest.raises(ValidationError, match="must be different") as raised:
+        Settings(_env_file=None)
+
+    # The error is printed at start-up, so it must not show any secret.
+    assert "the-webhook-key" not in str(raised.value)
+    assert "the-primary-llm-key" not in str(raised.value)
+    assert "the-fallback-llm-key" not in str(raised.value)
