@@ -71,7 +71,6 @@ def build_policy(**values: Any) -> Policy:
         "version": 1,
         "effective_from": datetime(2026, 3, 1, tzinfo=UTC),
         "body": "# Policy",
-        "rules": {},
         "created_by": "test",
     }
 

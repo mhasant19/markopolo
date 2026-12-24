@@ -2,7 +2,6 @@
 
 import sqlalchemy as sa
 from alembic import op
-from sqlalchemy.dialects import postgresql
 
 revision = "0002"
 down_revision = "0001"
@@ -30,7 +29,6 @@ def upgrade() -> None:
         sa.Column("version", sa.Integer(), nullable=False, autoincrement=False),
         sa.Column("effective_from", sa.DateTime(timezone=True), nullable=False),
         sa.Column("body", sa.Text(), nullable=False),
-        sa.Column("rules", postgresql.JSONB(), nullable=False),
         sa.Column("created_by", sa.Text(), nullable=False),
         sa.Column(
             "created_at",
