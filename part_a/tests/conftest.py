@@ -3,13 +3,16 @@
 from collections.abc import Callable, Iterator
 
 import pytest
+from fastapi import FastAPI
 from sqlalchemy import Engine, create_engine, make_url, text
 from sqlalchemy.orm import Session
 from sqlalchemy.schema import DropSchema
 
 from cli import create_tenants
+from src.bootstrap.application import create_application
 from src.bootstrap.orm_models import all_tables_metadata
-from src.config.settings import Settings
+from src.config.settings import DatabaseSettings, Settings
+from src.shared.infrastructure.persistence import database
 from src.shared.infrastructure.persistence.tenant_schemas_query import read_tenant_names
 
 # The tenants the tests create for themselves. The app has no such list: it reads the
@@ -18,6 +21,10 @@ TEST_TENANT_NAMES = ("aurora", "bytekart", "greenleaf")
 
 OpenTenantSession = Callable[[str], Session]
 AddTenant = Callable[[str], None]
+
+# Throwaway values. They only have to differ from each other.
+TEST_WEBHOOK_KEY = "test-webhook-key"
+TEST_ADMIN_PASSWORD = "test-admin-password"
 
 
 @pytest.fixture(scope="session")
@@ -31,7 +38,7 @@ def test_database_engine() -> Iterator[Engine]:
     tenant from scratch.
     """
 
-    app_database_url = make_url(Settings().database_url)
+    app_database_url = make_url(DatabaseSettings().database_url)
     test_database_url = app_database_url.set(database=f"{app_database_url.database}_test")
 
     engine = create_engine(test_database_url)
@@ -84,8 +91,7 @@ def open_tenant_session(test_database_engine: Engine) -> Iterator[OpenTenantSess
     opened_sessions: list[Session] = []
 
     def open_session(tenant: str) -> Session:
-        tenant_engine = test_database_engine.execution_options(schema_translate_map={None: tenant})
-        session = Session(tenant_engine)
+        session = database.open_tenant_session(test_database_engine, tenant)
         opened_sessions.append(session)
         return session
 
@@ -93,3 +99,26 @@ def open_tenant_session(test_database_engine: Engine) -> Iterator[OpenTenantSess
 
     for session in opened_sessions:
         session.close()
+
+
+@pytest.fixture
+def application(test_database_engine: Engine) -> Iterator[FastAPI]:
+    """Build the web app on the test database, with none of its settings from the environment."""
+
+    settings = Settings(
+        _env_file=None,
+        database_url=test_database_engine.url.render_as_string(hide_password=False),
+        payments_base_url="http://localhost:9000",
+        llm_primary_base_url="http://primary.test/v1",
+        llm_primary_model="test/primary",
+        llm_fallback_base_url="http://fallback.test/v1",
+        llm_fallback_model="test/fallback",
+        webhook_secret_key=TEST_WEBHOOK_KEY,
+        admin_password=TEST_ADMIN_PASSWORD,
+        llm_primary_api_key="test-primary-llm-key",
+        llm_fallback_api_key="test-fallback-llm-key",
+    )
+
+    application = create_application(settings)
+    yield application
+    application.state.database_engine.dispose()
