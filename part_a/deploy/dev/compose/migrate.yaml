@@ -27,6 +27,17 @@ services:
       postgres:
         condition: service_healthy
     restart: "no"
+    develop:
+      # Runs the migrations again when one is added or changed, if the stack was started with
+      # `up --watch`. The files are mounted, so only a new run is needed.
+      watch:
+        - action: restart
+          path: ../../../migrations
+          ignore:
+            # Running Alembic on the host writes here.
+            - "**/__pycache__"
+        - action: restart
+          path: ../../../uv.lock
 
 volumes:
   migrate_venv:

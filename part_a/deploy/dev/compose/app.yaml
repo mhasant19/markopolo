@@ -1,0 +1,51 @@
+# The web app, with hot reload. Uvicorn restarts it whenever a Python file in src/ changes.
+#
+# Changes outside src/ are followed only when the stack was started with `up --watch`.
+services:
+  app:
+    image: ghcr.io/astral-sh/uv:python3.13-bookworm-slim
+    working_dir: /app
+    command:
+      - uv
+      - run
+      - --frozen
+      - --no-dev
+      - uvicorn
+      - src.main:app
+      - --host=0.0.0.0
+      - --port=8000
+      - --reload
+      - --reload-dir=src
+    environment:
+      # These take priority over the mounted .env, whose localhost would mean this container.
+      # Everything else, the secrets included, is read from that .env.
+      DATABASE_URL: postgresql+psycopg://markopolo:markopolo@postgres:5432/markopolo_fde
+      PAYMENTS_BASE_URL: http://payments:9000
+      # Kept out of /app, so the container never touches the virtual environment on the host.
+      UV_PROJECT_ENVIRONMENT: /opt/venv
+      # The cache and the environment are on different filesystems, so files are copied.
+      UV_LINK_MODE: copy
+    volumes:
+      - ../../../:/app:ro
+      # Not shared with migrate, so the two never install packages into one place at once.
+      - app_venv:/opt/venv
+    ports:
+      # Published on this machine only.
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      payments:
+        condition: service_started
+    # Forwards the stop signal, so that a restart does not wait ten seconds.
+    init: true
+    develop:
+      # The files are mounted, so a restart is enough to pick them up.
+      watch:
+        - action: restart
+          path: ../../../.env
+        - action: restart
+          path: ../../../uv.lock
+
+volumes:
+  app_venv:
