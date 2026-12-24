@@ -13,6 +13,48 @@ uv run cli.py create-tenant aurora bytekart greenleaf
 
 The last command creates one schema per brand and builds its tables.
 
+## Running the app
+
+Fill in the empty values in `.env` first. The app refuses to start while one is empty, or when
+`WEBHOOK_SECRET_KEY` and `ADMIN_PASSWORD` are the same. Migrations, `cli.py` and the tests need
+only `DATABASE_URL`.
+
+```sh
+docker compose -f docker-compose.dev.yaml up --watch
+curl http://localhost:8000/health
+```
+
+This starts PostgreSQL, the payment mock, the migrations and the app, and reloads on changes:
+
+- A Python file in `src/` restarts the app. This also works without `--watch`, for example
+  with `up -d`.
+- A file in `migrations/` runs the migrations again. Alembic applies each migration once, so
+  editing one that has already run changes nothing. Write a new migration outside the folder,
+  or stop the watch, until it is finished.
+- `.env` restarts the app. `uv.lock` restarts the app and the migrations.
+- The payment mock never reloads, because a restart makes it forget its refunds.
+
+To run only the app on the host instead: `uv run uvicorn src.main:app --reload`. Both use port
+8000, so run one at a time.
+
+## Access
+
+- Only `/health` is open. The generated API documentation pages are switched off.
+- `POST /webhook` needs the header `X-Webhook-Key`.
+- Every `/admin/{tenant}/...` endpoint needs HTTP Basic: your own name, in Latin letters, as the
+  username, and the shared admin password.
+- A router gets its check from its route class, `WebhookRoute` or `AdminRoute`. The check runs
+  before the body is read. A test fails when an endpoint has neither.
+
+## Errors and logs
+
+- Code raises an application error. One global handler logs it and answers with
+  `{"error": code, "message": message}`. Any other error becomes status 500 and
+  `{"error": "internal_error"}`, with the traceback only in the log.
+- The log is one JSON object per line, written with structlog, with the tenant and event id once
+  they are known. Pass details as fields, not inside the text:
+  `application_logger.info("Refund sent", order_id=order_id)`.
+
 ## Migrations
 
 The `migrate` service brings every tenant that exists to the latest migration, then exits.

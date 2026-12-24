@@ -17,7 +17,7 @@
 - The model sees only that tenant's policy and that customer's orders, so an injected prompt has nothing to leak.
 
 ## Settings and deployment
-- LLM through OpenRouter. Model names come from environment variables.
+- LLM through OpenRouter, for both the primary and the fallback model. Each model has its own base URL, name and API key in the environment, so either can move to another provider with no code change. A provider must offer the OpenAI-style chat completions API.
 - Hosting on your VPS. The plan only covers what the assignment requires of a release (Phase 23).
 - Access: `POST /webhook` needs a secret key in a request header, and every admin endpoint, including the approvals page, needs the admin password. Only `/health` is open. Both secrets go in the submission email, never in the repository.
 - Code style is described in `agents.md`.
@@ -211,14 +211,18 @@ DATABASE_URL=postgresql+psycopg://markopolo:markopolo@localhost:5432/markopolo_f
 # Payment provider
 PAYMENTS_BASE_URL=http://localhost:9000
 
-# LLM, both are OpenRouter model names
+# LLM. The two models may come from different providers, so each has its own address and key.
+# A provider must offer the OpenAI-style chat completions API.
+LLM_PRIMARY_BASE_URL=https://openrouter.ai/api/v1
 LLM_PRIMARY_MODEL=
+LLM_FALLBACK_BASE_URL=https://openrouter.ai/api/v1
 LLM_FALLBACK_MODEL=
 
 # Secrets
 WEBHOOK_SECRET_KEY=
 ADMIN_PASSWORD=
-OPENROUTER_API_KEY=
+LLM_PRIMARY_API_KEY=
+LLM_FALLBACK_API_KEY=
 ```
 2. Fixed numbers, all in the one constants file:
    - the refund approval limit is BDT 2,000
@@ -239,7 +243,7 @@ OPENROUTER_API_KEY=
    - conflict: 409
    - unauthorized: 401
 4. One global exception handler. An application error is logged and returned as `{"error": code, "message": message}` with its status. Any other error is logged with its traceback and returned as status 500 with `{"error": "internal_error"}`. Code raises errors and lets this handler answer. Do not catch errors anywhere else, except the one place named in Phase 20.
-5. One logger for the whole app. It writes one JSON object per line, with the tenant and event id when they are known. It never logs the webhook key, the admin password, the OpenRouter key, an authorization header or the `X-Webhook-Key` header.
+5. One logger for the whole app. It writes one JSON object per line, with the tenant and event id when they are known. It never logs the webhook key, the admin password, either LLM key, an authorization header or the `X-Webhook-Key` header.
 6. Phone normalisation. Remove everything that is not a digit. Drop a leading `880`, or else a leading `0`. What is left must be 10 digits starting with `1`. The result is `+880` followed by those digits. Anything else is an invalid request. Phones in the `orders` table are stored in this same format, so a normalised phone matches them directly.
 7. Opening a database session for a tenant:
    1. First read the tenant names from the database and check the given name against them. If it is not there, raise the unknown tenant error. Until then the given name is only compared, never put into SQL.
@@ -628,7 +632,7 @@ OPENROUTER_API_KEY=
    - Write the policy answer only from the policy text given, in the customer's language, in at most 60 words.
    - Then the meaning of each intent and each refund reason, one line each.
    - The user part holds, in labelled sections: the policy text, the customer's orders, the recent messages, and the new message.
-2. The OpenRouter reader makes one call per message with an 8 second timeout, asking for JSON that matches the intent shape. It checks the reply against that shape and reads the cost from the reply's usage data. A timeout, a connection error, a non-200 status, or a reply that does not match the shape all count as "the model is unavailable".
+2. The model reader is given a base URL, a model name and an API key. The app creates two of them, one for the primary and one for the fallback. It makes one call per message with an 8 second timeout, asking for JSON that matches the intent shape. It checks the reply against that shape and reads the cost from the reply's usage data. OpenRouter reports the cost there, but other providers may not. A cost that is not reported is stored as empty, never as zero. A timeout, a connection error, a non-200 status, or a reply that does not match the shape all count as "the model is unavailable".
 3. The keyword reader uses no network:
    - language: `bangla` when the text has Bangla letters. Otherwise `banglish` when it has a word from a short Banglish word list. Otherwise `english`.
    - order id: the first `ORD-` number in the text, or empty.
@@ -859,7 +863,7 @@ OPENROUTER_API_KEY=
    5. Connect to the VPS over SSH, set the image tag, and bring the compose stack up.
    6. Call `/health` on the live URL. If it fails, redeploy the previous tag and mark the run as failed.
 5. A rollback pipeline, started by hand with an image tag. It deploys that tag the same way as step 5 above.
-6. Secrets (the webhook key, the admin password, the OpenRouter key, the SSH key, the database password) live in the CI secret store and in an env file on the VPS. They are never committed. The two example env files leave them blank.
+6. Secrets (the webhook key, the admin password, the two LLM keys, the SSH key, the database password) live in the CI secret store and in an env file on the VPS. They are never committed. The two example env files leave them blank.
 7. The live webhook key and admin password are long random values, generated on the VPS. Changing either one is an edit to the env file and a restart, with no code change.
 
 **Check**
