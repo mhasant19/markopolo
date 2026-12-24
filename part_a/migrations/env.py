@@ -22,7 +22,7 @@ from alembic import context
 from sqlalchemy import Connection, create_engine, pool, text
 from sqlalchemy.schema import CreateSchema
 
-from src.config.settings import Settings
+from src.config.settings import DatabaseSettings
 from src.shared.infrastructure.persistence.tenant_schemas_query import (
     NON_TENANT_SCHEMA_NAMES,
     read_tenant_names,
@@ -39,7 +39,7 @@ def run_migrations() -> None:
     """Create the tenants asked for, then migrate every tenant schema in turn."""
 
     # Tests pass the test database here. Everything else uses the app settings.
-    database_url = context.config.attributes.get("database_url") or Settings().database_url
+    database_url = context.config.attributes.get("database_url") or DatabaseSettings().database_url
 
     engine = create_engine(database_url, poolclass=pool.NullPool)
 
