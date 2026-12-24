@@ -1,0 +1,95 @@
+"""Fixtures shared by every test: a migrated test database that starts each test empty."""
+
+from collections.abc import Callable, Iterator
+
+import pytest
+from sqlalchemy import Engine, create_engine, make_url, text
+from sqlalchemy.orm import Session
+from sqlalchemy.schema import DropSchema
+
+from cli import create_tenants
+from src.bootstrap.orm_models import all_tables_metadata
+from src.config.settings import Settings
+from src.shared.infrastructure.persistence.tenant_schemas_query import read_tenant_names
+
+# The tenants the tests create for themselves. The app has no such list: it reads the
+# tenants from the schemas of the database it is pointed at.
+TEST_TENANT_NAMES = ("aurora", "bytekart", "greenleaf")
+
+OpenTenantSession = Callable[[str], Session]
+AddTenant = Callable[[str], None]
+
+
+@pytest.fixture(scope="session")
+def test_database_engine() -> Iterator[Engine]:
+    """Connect to the test database and rebuild its tenants from nothing.
+
+    The test database sits beside the app database and has the same name plus `_test`.
+    Building the name here means the tests can never empty the app database.
+
+    Every tenant schema is dropped first, so each run proves that the migrations build a
+    tenant from scratch.
+    """
+
+    app_database_url = make_url(Settings().database_url)
+    test_database_url = app_database_url.set(database=f"{app_database_url.database}_test")
+
+    engine = create_engine(test_database_url)
+
+    with engine.begin() as connection:
+        for tenant_name in read_tenant_names(connection):
+            connection.execute(DropSchema(tenant_name, cascade=True))
+
+    create_tenants(list(TEST_TENANT_NAMES), test_database_url)
+
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture(params=TEST_TENANT_NAMES)
+def tenant(request: pytest.FixtureRequest) -> str:
+    """Run the test once for each test tenant."""
+
+    return request.param
+
+
+@pytest.fixture
+def add_tenant(test_database_engine: Engine) -> AddTenant:
+    """Give the test a function that adds a tenant the way the `create-tenant` command does."""
+
+    def add(tenant_name: str) -> None:
+        create_tenants([tenant_name], test_database_engine.url)
+
+    return add
+
+
+@pytest.fixture(autouse=True)
+def empty_test_database(test_database_engine: Engine) -> None:
+    """Empty every table of every tenant before each test."""
+
+    with test_database_engine.begin() as connection:
+        table_names = ", ".join(
+            f"{tenant_name}.{table_name}"
+            for tenant_name in read_tenant_names(connection)
+            for table_name in all_tables_metadata.tables
+        )
+
+        connection.execute(text(f"TRUNCATE {table_names}"))
+
+
+@pytest.fixture
+def open_tenant_session(test_database_engine: Engine) -> Iterator[OpenTenantSession]:
+    """Give the test a function that opens a session on one tenant's schema."""
+
+    opened_sessions: list[Session] = []
+
+    def open_session(tenant: str) -> Session:
+        tenant_engine = test_database_engine.execution_options(schema_translate_map={None: tenant})
+        session = Session(tenant_engine)
+        opened_sessions.append(session)
+        return session
+
+    yield open_session
+
+    for session in opened_sessions:
+        session.close()
