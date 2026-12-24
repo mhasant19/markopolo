@@ -1,0 +1,24 @@
+# The client's payment provider mock. Refunds are sent to it and it fails, rate-limits
+# and answers late on purpose.
+#
+# The assignment forbids changing mock_payments.py, so this container does not copy or
+# rebuild it. It mounts the original file read-only and runs it on a stock Python image.
+#
+# The mock keeps its refunds and idempotency keys in memory. Restarting this container
+# makes it forget every refund it has paid.
+services:
+  payments:
+    image: python:3.13-slim
+    command: ["python3", "/srv/mock_payments.py"]
+    volumes:
+      - ../../../../task/data/mock_payments.py:/srv/mock_payments.py:ro
+    ports:
+      # Published on this machine only. The mock has no authentication, so it must never
+      # be reachable from the network.
+      - "127.0.0.1:9000:9000"
+    # The script needs no privileges and writes no files.
+    user: "65534:65534"
+    read_only: true
+    # Python running as process 1 ignores the stop signal, which makes every stop wait
+    # ten seconds. A small init process forwards the signal so the container stops at once.
+    init: true

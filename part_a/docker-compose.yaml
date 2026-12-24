@@ -1,0 +1,8 @@
+# Local development entrypoint. Each service is defined in its own file under deploy/dev/compose.
+#
+#   docker compose -f docker-compose.dev.yaml up -d
+#   docker compose -f docker-compose.dev.yaml down
+name: markopolo_fde_dev
+
+include:
+  - deploy/dev/compose/payments.yaml
