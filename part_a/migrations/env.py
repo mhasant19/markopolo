@@ -8,6 +8,8 @@ migration and ends with every table.
     alembic upgrade head                      migrates every tenant that exists
     alembic -x tenant=aurora upgrade head     creates the tenant `aurora` first, then the same
 
+The second form is what `uv run cli.py create-tenant aurora` runs.
+
 Migrations are written by hand. Autogenerate is left switched off by giving Alembic no
 metadata.
 """
@@ -51,7 +53,7 @@ def run_migrations() -> None:
         if not tenant_names:
             logger.warning(
                 "No tenant schema exists, so nothing was migrated. "
-                "Create one with: alembic -x tenant=<name> upgrade head"
+                "Create one with: uv run cli.py create-tenant <name>"
             )
 
         for tenant_name in tenant_names:
