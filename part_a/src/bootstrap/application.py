@@ -10,6 +10,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from src.bootstrap import orm_models  # noqa: F401
 from src.config.constants import MAX_CONCURRENT_REQUESTS
 from src.config.settings import Settings
+from src.modules.audit.presentation.audit_router import audit_router
 from src.shared.infrastructure.logging.application_logger import (
     application_logger,
     start_log_context,
@@ -35,6 +36,7 @@ def create_application(settings: Settings) -> FastAPI:
     app.add_middleware(LogContextMiddleware)
     register_exception_handlers(app)
     app.include_router(health_router)
+    app.include_router(audit_router)
 
     return app
 
