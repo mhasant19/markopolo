@@ -1,9 +1,13 @@
-"""Fixtures shared by every test: a migrated test database that starts each test empty."""
+"""Fixtures shared by every test: an empty migrated database, the web app, and its log."""
 
+import io
+import json
+import logging
 from collections.abc import Callable, Iterator
 
 import pytest
 from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, make_url, text
 from sqlalchemy.orm import Session
 from sqlalchemy.schema import DropSchema
@@ -12,6 +16,7 @@ from cli import create_tenants
 from src.bootstrap.application import create_application
 from src.bootstrap.orm_models import all_tables_metadata
 from src.config.settings import DatabaseSettings, Settings
+from src.shared.infrastructure.logging.application_logger import create_log_formatter
 from src.shared.infrastructure.persistence import database
 from src.shared.infrastructure.persistence.tenant_schemas_query import read_tenant_names
 
@@ -25,6 +30,9 @@ AddTenant = Callable[[str], None]
 # Throwaway values. They only have to differ from each other.
 TEST_WEBHOOK_KEY = "test-webhook-key"
 TEST_ADMIN_PASSWORD = "test-admin-password"
+
+# The name and password of a person who may use the admin endpoints.
+SIGNED_IN = ("Rahim", TEST_ADMIN_PASSWORD)
 
 
 @pytest.fixture(scope="session")
@@ -122,3 +130,36 @@ def application(test_database_engine: Engine) -> Iterator[FastAPI]:
     application = create_application(settings)
     yield application
     application.state.database_engine.dispose()
+
+
+@pytest.fixture
+def client(application: FastAPI) -> Iterator[TestClient]:
+    """Call the running web app. An unexpected error in the app is raised in the test."""
+
+    with TestClient(application) as client:
+        yield client
+
+
+@pytest.fixture
+def log_output() -> Iterator[io.StringIO]:
+    """Collect every log line, in the format used in production."""
+
+    output = io.StringIO()
+    handler = logging.StreamHandler(output)
+    handler.setFormatter(create_log_formatter([TEST_WEBHOOK_KEY, TEST_ADMIN_PASSWORD]))
+
+    root_logger = logging.getLogger()
+    earlier_level = root_logger.level
+    root_logger.addHandler(handler)
+    root_logger.setLevel(logging.INFO)
+    yield output
+    root_logger.removeHandler(handler)
+    root_logger.setLevel(earlier_level)
+
+
+def read_application_log_entries(log_output: io.StringIO) -> list[dict]:
+    """Return the app's own log lines. The test client logs its requests there too."""
+
+    log_entries = map(json.loads, log_output.getvalue().splitlines())
+
+    return [log_entry for log_entry in log_entries if log_entry["logger"] == "markopolo_fde"]
