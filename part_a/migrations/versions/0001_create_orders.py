@@ -16,7 +16,6 @@ def upgrade() -> None:
         sa.Column("order_id", sa.Text(), nullable=False),
         sa.Column("phone", sa.Text(), nullable=False),
         sa.Column("item", sa.Text(), nullable=False),
-        sa.Column("item_type", sa.Text(), nullable=False),
         sa.Column("qty", sa.Integer(), nullable=False),
         sa.Column("total_bdt", sa.Integer(), nullable=False),
         sa.Column("order_date", sa.Date(), nullable=True),
@@ -36,10 +35,6 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
         sa.PrimaryKeyConstraint("order_id", name="pk_orders"),
-        sa.CheckConstraint(
-            "item_type IN ('clothing', 'saree', 'electronics', 'food')",
-            name="ck_orders_item_type",
-        ),
         sa.CheckConstraint(
             "status IN ('placed', 'packed', 'shipped', 'delivered', 'cancelled', 'unknown')",
             name="ck_orders_status",

@@ -15,7 +15,6 @@ def build_order(**values: Any) -> Order:
         "order_id": "ORD-2001",
         "phone": "+8801711000001",
         "item": "Jamdani saree",
-        "item_type": "saree",
         "qty": 1,
         "total_bdt": 6800,
         "order_date": date(2026, 12, 12),

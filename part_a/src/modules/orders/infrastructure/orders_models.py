@@ -5,7 +5,7 @@ from datetime import date, datetime
 from sqlalchemy import Date, DateTime, Integer, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.modules.orders.domain.order_words import ItemType, OrderStatus, PaymentMethod
+from src.modules.orders.domain.order_words import OrderStatus, PaymentMethod
 from src.shared.infrastructure.persistence.base_models import BaseModel, allowed_words_check
 
 
@@ -14,7 +14,6 @@ class Order(BaseModel):
 
     __tablename__ = "orders"
     __table_args__ = (
-        allowed_words_check("item_type", ItemType),
         allowed_words_check("status", OrderStatus),
         allowed_words_check("payment", PaymentMethod),
     )
@@ -24,7 +23,6 @@ class Order(BaseModel):
     # Always +8801XXXXXXXXX. This is what ties an order to a customer.
     phone: Mapped[str] = mapped_column(Text, index=True)
     item: Mapped[str] = mapped_column(Text)
-    item_type: Mapped[str] = mapped_column(Text)
     qty: Mapped[int] = mapped_column(Integer)
     # Whole BDT. Can be negative in a row the client exported wrongly.
     total_bdt: Mapped[int] = mapped_column(Integer)

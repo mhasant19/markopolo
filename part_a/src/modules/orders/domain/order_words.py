@@ -13,13 +13,6 @@ class OrderStatus(StrEnum):
     UNKNOWN = "unknown"
 
 
-class ItemType(StrEnum):
-    CLOTHING = "clothing"
-    SAREE = "saree"
-    ELECTRONICS = "electronics"
-    FOOD = "food"
-
-
 class PaymentMethod(StrEnum):
     BKASH = "bkash"
     CARD = "card"
