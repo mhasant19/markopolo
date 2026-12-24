@@ -55,6 +55,25 @@ To run only the app on the host instead: `uv run uvicorn src.main:app --reload`.
   they are known. Pass details as fields, not inside the text:
   `application_logger.info("Refund sent", order_id=order_id)`.
 
+## Test layout
+
+- `tests/` mirrors `src/`. The tests of `src/modules/audit/presentation/audit_controller.py` are
+  in `tests/modules/audit/presentation/test_audit_controller.py`.
+- A test file tests one source file. When a test needs another layer only to set up its data, it
+  inserts rows with the builders in `tests/fixtures/`.
+- `tests/migrations/` holds the tests of the migrations.
+- Fixtures that several test files use are in `tests/conftest.py`.
+
+## Audit
+
+Every decision is recorded through `AuditService.record_decision`. It never commits, so the
+entry is saved or lost together with the change it describes. To see why something happened,
+ask for one order or one event:
+
+```sh
+curl -u "Your Name:$ADMIN_PASSWORD" "http://localhost:8000/admin/aurora/audit?order_id=ORD-2001"
+```
+
 ## Migrations
 
 The `migrate` service brings every tenant that exists to the latest migration, then exits.
