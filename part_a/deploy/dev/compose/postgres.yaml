@@ -1,0 +1,27 @@
+# PostgreSQL for local development. One server holds two databases: markopolo_fde for the
+# app and markopolo_fde_test for the tests, which empty their tables before every test.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      # Local development credentials only. Production reads its own from a secret file.
+      POSTGRES_USER: markopolo
+      POSTGRES_PASSWORD: markopolo
+      POSTGRES_DB: markopolo_fde
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Runs once, when the volume is first created.
+      - ../postgres/create-test-database.sql:/docker-entrypoint-initdb.d/create-test-database.sql:ro
+    ports:
+      # Published on this machine only.
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      # Checked over TCP, because the temporary server that runs the init scripts listens
+      # only on the socket and would look healthy too early.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U markopolo -d markopolo_fde"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres_data:
