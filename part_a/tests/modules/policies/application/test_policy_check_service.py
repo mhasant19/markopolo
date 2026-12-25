@@ -15,40 +15,21 @@ from src.config.settings import Settings
 from src.modules.policies.application.policy_check_service import PolicyCheckService
 from src.modules.policies.domain.policy_decision import PolicyDecision
 from src.modules.policies.domain.policy_judge import (
-    JudgeAnswer,
-    JudgeCall,
     JudgeResult,
-    JudgeResultStatus,
     PolicyJudge,
     PolicyJudges,
 )
 from src.modules.policies.domain.policy_question import OrderDetails, PolicyQuestion
-from src.modules.policies.domain.policy_words import JudgeVerdict, PolicyAction
+from src.modules.policies.domain.policy_words import PolicyAction
 from src.shared.infrastructure.logging.application_logger import (
     add_to_log_context,
     application_logger,
     start_log_context,
 )
 from tests.conftest import read_application_log_entries
-from tests.fixtures.fake_policy_judge import FakePolicyJudge
+from tests.fixtures.fake_policy_judge import build_judge
 from tests.fixtures.policy_fixtures import POLICY_VERSIONS
 from tests.fixtures.question_builder import build_question
-
-
-def build_judge(model_name: str, outcome: str, cost: str | None = "0.001") -> FakePolicyJudge:
-    """Build a judge that gives a verdict, or that is `unavailable` or `unusable`."""
-
-    calls = (JudgeCall(cost_usd=Decimal(cost) if cost else None, latency_ms=10),)
-
-    if outcome in ("unavailable", "unusable"):
-        status, answer = JudgeResultStatus(outcome), None
-    else:
-        status = JudgeResultStatus.ANSWERED
-        answer = JudgeAnswer(JudgeVerdict(outcome), quote="a sentence")
-
-    return FakePolicyJudge(
-        JudgeResult(model_name=model_name, status=status, answer=answer, calls=calls)
-    )
 
 
 async def check(
