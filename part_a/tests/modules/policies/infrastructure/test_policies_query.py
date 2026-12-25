@@ -49,6 +49,12 @@ async def test_higher_version_wins_on_the_same_date(aurora_session: AsyncSession
     assert policy.version == 3
 
 
+async def test_find_all_returns_newest_first(aurora_session: AsyncSession) -> None:
+    policies = await PoliciesQuery(aurora_session).find_all()
+
+    assert [policy.version for policy in policies] == [2, 1]
+
+
 async def test_highest_version(
     aurora_session: AsyncSession, open_tenant_session: OpenTenantSession
 ) -> None:

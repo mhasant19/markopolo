@@ -1,5 +1,6 @@
 """Reads from the policies table."""
 
+from collections.abc import Sequence
 from datetime import datetime
 
 from sqlalchemy import func, select
@@ -26,6 +27,13 @@ class PoliciesQuery:
         )
 
         return (await self._session.scalars(statement)).first()
+
+    async def find_all(self) -> Sequence[Policy]:
+        """Return every version, the newest first."""
+
+        statement = select(Policy).order_by(Policy.version.desc())
+
+        return (await self._session.scalars(statement)).all()
 
     async def find_highest_version(self) -> int:
         """Return the last version number used, or 0 when there is no version."""

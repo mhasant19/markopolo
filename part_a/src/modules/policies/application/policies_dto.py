@@ -14,3 +14,4 @@ class PolicyDTO(BaseModel):
     effective_from: datetime
     # The markdown text, which is the whole policy.
     body: str
+    created_by: str

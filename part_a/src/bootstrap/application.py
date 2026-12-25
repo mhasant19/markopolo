@@ -12,6 +12,7 @@ from src.bootstrap.policy_judges import create_policy_judges
 from src.config.settings import Settings
 from src.modules.audit.presentation.audit_router import audit_router
 from src.modules.policies.application.policy_check_service import PolicyCheckService
+from src.modules.policies.presentation.policies_router import policies_router
 from src.shared.infrastructure.logging.application_logger import (
     application_logger,
     start_log_context,
@@ -47,6 +48,7 @@ def create_application(settings: Settings) -> FastAPI:
     register_exception_handlers(app)
     app.include_router(health_router)
     app.include_router(audit_router)
+    app.include_router(policies_router)
 
     return app
 

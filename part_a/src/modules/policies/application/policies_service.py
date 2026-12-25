@@ -36,6 +36,13 @@ class PoliciesService:
 
         return PolicyDTO.model_validate(policy)
 
+    async def list_versions(self) -> list[PolicyDTO]:
+        """Return every version, the newest first."""
+
+        return [
+            PolicyDTO.model_validate(policy) for policy in await self._policies_query.find_all()
+        ]
+
     async def add_version(
         self, *, body: str, effective_from: datetime, created_by: str
     ) -> PolicyDTO:
