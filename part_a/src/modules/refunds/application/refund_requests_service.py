@@ -88,6 +88,11 @@ class RefundRequestsService:
 
         return result
 
+    async def has_refund(self, order_id: str) -> bool:
+        """Return whether a refund was ever asked for and created for this order."""
+
+        return await self._refunds_query.find_by_order(order_id) is not None
+
     async def approve(self, refund_id: UUID, approver: str) -> None:
         """Let the refund be paid. The worker sends it."""
 
