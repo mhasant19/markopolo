@@ -9,7 +9,7 @@ dependencies = [
     "httpx>=0.29.0",
     "psycopg[binary]>=3.3.11",
     "pydantic-settings>=2.16.4",
-    "sqlalchemy>=2.1.10",
+    "sqlalchemy[asyncio]>=2.1.10",
     "structlog>=26.1.0",
     "uvicorn>=0.58.0",
 ]
@@ -22,6 +22,8 @@ package = false
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "--import-mode=importlib"
+# Async tests and fixtures run without a marker, with the plugin that comes with anyio.
+anyio_mode = "auto"
 
 [tool.ruff]
 line-length = 100
