@@ -22,6 +22,10 @@ answer depends on something the order details do not show.
 Rules:
 - "not_covered" is only for a policy with no sentence about the action at all. When the policy \
 speaks about the action but not about this order's case, the verdict is "cannot_tell".
+- An order that is placed or packed is not shipped yet. An order that is shipped is not \
+delivered yet. The payment "cod" is cash on delivery.
+- When the order details show everything a sentence of the policy asks for, that sentence \
+decides: the verdict is "allowed" or "refused", not "cannot_tell".
 - When the policy sets a condition that the order details do not show, such as a delivery \
 date, a photo or a sealed box, the verdict is "cannot_tell". Never assume a condition is met.
 - A return is a refund whose reason is change_of_mind, so sentences about returns are about \

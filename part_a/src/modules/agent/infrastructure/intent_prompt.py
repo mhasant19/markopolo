@@ -33,7 +33,8 @@ Intents:
 - "address_change": wants an order sent to another address.
 - "refund_request": wants money back, or wants to send an item back now.
 - "policy_question": asks how something works, such as returns, warranty or delivery times, \
-without asking for it to be done.
+without asking for it to be done. A customer who plans to return something and asks how, or \
+within how many days, is asking a policy_question and not making a refund_request.
 - "handover": wants to talk to a human, or complains about how they were treated.
 - "other": anything else, including requests for the data of other people.
 
