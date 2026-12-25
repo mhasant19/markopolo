@@ -109,6 +109,12 @@ whether it allows an action, and code combines the two answers:
 - A judge sees the policy and the order, never the customer's message, phone or address.
 - An `allowed` or `refused` answer must quote the policy. Code checks that the quote is really in
   the text, ignoring letter case and line breaks. An answer that fails the check is not used.
+- A model call can fail in two ways. When no reply arrives the model is unavailable, and it is
+  not asked again. A reply that arrives but cannot be used is asked for once more. Both are
+  logged with the model name and the reason.
+- An error that the provider sends with status 200 also counts as unavailable. OpenRouter does
+  this when a model breaks after the request was accepted.
+- The judge prompt is in the policies module. Its version is recorded with every decision.
 
 ## Migrations
 
