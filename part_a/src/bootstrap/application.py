@@ -11,6 +11,7 @@ from src.bootstrap import orm_models  # noqa: F401
 from src.bootstrap.policy_judges import create_policy_judges
 from src.config.settings import Settings
 from src.modules.audit.presentation.audit_router import audit_router
+from src.modules.policies.application.policy_check_service import PolicyCheckService
 from src.shared.infrastructure.logging.application_logger import (
     application_logger,
     start_log_context,
@@ -38,7 +39,9 @@ def create_application(settings: Settings) -> FastAPI:
     app.state.model_http_client = httpx.AsyncClient(
         limits=httpx.Limits(max_connections=None, max_keepalive_connections=20)
     )
-    app.state.policy_judges = create_policy_judges(settings, app.state.model_http_client)
+    app.state.policy_check_service = PolicyCheckService(
+        create_policy_judges(settings, app.state.model_http_client)
+    )
 
     app.add_middleware(LogContextMiddleware)
     register_exception_handlers(app)

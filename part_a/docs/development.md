@@ -114,6 +114,9 @@ whether it allows an action, and code combines the two answers:
   logged with the model name and the reason.
 - An error that the provider sends with status 200 also counts as unavailable. OpenRouter does
   this when a model breaks after the request was accepted.
+- When one judge is unavailable, the fallback model answers in its place. It is not asked when
+  both are unavailable, or when the other judge's answer was unusable. Those go to a human.
+- The version used for a message is the one in force when the message was sent.
 - The judge prompt is in the policies module. Its version is recorded with every decision.
 
 ## Migrations
@@ -142,6 +145,11 @@ uv run pytest
 uv run ruff check .
 uv run ruff format .
 ```
+
+Once `.env` holds every setting of the app, `uv run pytest` also asks the real judge models about
+the brands' own policies. That costs a little money and time. Without those settings these tests
+are skipped. Never change an expected outcome to make one pass: a wrong `allowed` is a safety
+failure. To leave them out: `uv run pytest -k "not real_models"`.
 
 The tests apply the migrations to the test database themselves, and empty its tables before
 each test. They never touch the app database.
