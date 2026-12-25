@@ -30,11 +30,19 @@ from src.modules.orders.infrastructure.orders_models import Order
 from tests.fixtures.sample_events import SAMPLE_EVENTS
 
 
+@dataclass(frozen=True)
+class AnsweredEvent:
+    tenant: str
+    event_id: str
+    # What the case expects of the answer.
+    expected: dict[str, Any]
+
+
 @dataclass
 class CaseResult:
     problems: list[str] = field(default_factory=list)
-    # The event ids of the answered messages, by brand, to look up what they cost.
-    answered_events: list[tuple[str, str]] = field(default_factory=list)
+    # To look up what the messages cost, and what each model said about them.
+    answered_events: list[AnsweredEvent] = field(default_factory=list)
     latencies: list[float] = field(default_factory=list)
 
 
@@ -90,7 +98,9 @@ class CaseRunner:
 
             if not reply["duplicate"]:
                 result.latencies.append(time.monotonic() - started_at)
-                result.answered_events.append((event["tenant"], event["event_id"]))
+                result.answered_events.append(
+                    AnsweredEvent(event["tenant"], event["event_id"], step["expect"])
+                )
 
         return self._check_reply(step["expect"], response)
 

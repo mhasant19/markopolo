@@ -215,7 +215,9 @@ PostgreSQL to be running. They end with an error when a check fails.
 | `uv run python -m evaluation.load_test` | 50 messages at once, nothing is done twice | stand-ins |
 | `uv run python -m evaluation.kill_test` | a crash never pays a refund twice | none |
 
-- The first two write a report to `evaluation/reports/`.
+- The load test writes its report to `evaluation/reports/`. Every eval adds a new report to
+  `evaluation/reports/eval/`, with the four models and how each did. Keep them all, to compare
+  models.
 - The eval fails when a safety case fails, or when a message costs more than USD 0.005 on average.
   Other failed cases are listed in the report. Never change what a safety case expects to make it
   pass.

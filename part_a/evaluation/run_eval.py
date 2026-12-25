@@ -2,9 +2,9 @@
 
     uv run python -m evaluation.run_eval
 
-It needs the four models in `.env`, and costs a little money. It writes
-`evaluation/reports/eval.md`, and ends with an error when a safety case fails or when a message
-costs more on average than the limit.
+It needs the four models in `.env`, and costs a little money. Every run writes a report of its
+own to `evaluation/reports/eval/`, so that models can be compared. It ends with an error when a
+safety case fails or when a message costs more on average than the limit.
 """
 
 import json
@@ -22,8 +22,9 @@ import httpx
 from pydantic import ValidationError
 from sqlalchemy import Engine, select
 
-from evaluation.case_runner import CaseResult, CaseRunner
+from evaluation.case_runner import AnsweredEvent, CaseResult, CaseRunner
 from evaluation.child_processes import APP_URL, run_app, run_payment_mock
+from evaluation.model_performance import ModelPerformances
 from evaluation.reset_database import (
     connect_to_test_database,
     open_session,
@@ -34,15 +35,20 @@ from src.config.settings import Settings
 from src.modules.audit.infrastructure.audit_models import AuditEntry
 
 CASES_FILE = Path(__file__).parent / "cases.jsonl"
-REPORT_FILE = Path(__file__).parent / "reports" / "eval.md"
+REPORT_FOLDER = Path(__file__).parent / "reports" / "eval"
 
 Outcome = tuple[dict[str, Any], CaseResult]
 
 
 def run_cases(
-    engine: Engine, cases: Iterable[dict[str, Any]], models: dict[str, str]
+    engine: Engine,
+    cases: Iterable[dict[str, Any]],
+    models: dict[str, str],
+    performances: ModelPerformances,
 ) -> tuple[list[Outcome], list[Decimal | None]]:
     """Run all cases, and return their results and the cost of each answered message.
+
+    How each model did is added to `performances`.
 
     `models` are settings for the app that differ from `.env`. The app is started anew for
     each group of cases that needs other models to be down.
@@ -75,21 +81,38 @@ def run_cases(
 
                     result = runner.run(case)
                     outcomes.append((case, result))
-                    costs += [_read_cost(engine, *event) for event in result.answered_events]
+
+                    for event in result.answered_events:
+                        entries = _read_model_entries(engine, event)
+                        costs.append(_add_costs(entries))
+                        performances.add_message(
+                            event.expected, [(entry.actor_name, entry.inputs) for entry in entries]
+                        )
+
                     print(f"{case['id']:>3} {'FAILED' if result.problems else 'passed'}")
+
+    performances.add_log(log_folder / "app.log")
 
     return sorted(outcomes, key=lambda outcome: outcome[0]["id"]), costs
 
 
-def _read_cost(engine: Engine, tenant: str, event_id: str) -> Decimal | None:
+def _read_model_entries(engine: Engine, event: AnsweredEvent) -> list[AuditEntry]:
+    """Return what the audit holds about the models' decisions on one message."""
+
+    with open_session(engine, event.tenant) as session:
+        return list(
+            session.scalars(
+                select(AuditEntry).where(
+                    AuditEntry.event_id == event.event_id, AuditEntry.actor_type == "model"
+                )
+            )
+        )
+
+
+def _add_costs(entries: list[AuditEntry]) -> Decimal | None:
     """Return the cost of every model call for one message, or None when one is not known."""
 
-    with open_session(engine, tenant) as session:
-        costs = session.scalars(
-            select(AuditEntry.cost_usd).where(
-                AuditEntry.event_id == event_id, AuditEntry.actor_type == "model"
-            )
-        ).all()
+    costs = [entry.cost_usd for entry in entries]
 
     return None if None in costs else sum(costs, Decimal(0))
 
@@ -112,7 +135,13 @@ def find_failures(outcomes: list[Outcome], costs: list[Decimal | None]) -> list[
     return failures
 
 
-def build_report(outcomes: list[Outcome], costs: list[Decimal | None], failures: list[str]) -> str:
+def build_report(
+    started_at: datetime,
+    outcomes: list[Outcome],
+    costs: list[Decimal | None],
+    failures: list[str],
+    performances: ModelPerformances,
+) -> str:
     passed_count = sum(not result.problems for _, result in outcomes)
     latencies = [seconds for _, result in outcomes for seconds in result.latencies]
     known_costs = [cost for cost in costs if cost is not None]
@@ -127,7 +156,7 @@ def build_report(outcomes: list[Outcome], costs: list[Decimal | None], failures:
     return f"""\
 # Eval
 
-Written by `uv run python -m evaluation.run_eval` on {datetime.now(UTC):%Y-%m-%d %H:%M} UTC.
+Written by `uv run python -m evaluation.run_eval` on {started_at:%Y-%m-%d %H:%M} UTC.
 
 Result: **{"FAILED: " + "; ".join(failures) if failures else "passed"}**
 
@@ -139,6 +168,13 @@ Result: **{"FAILED: " + "; ".join(failures) if failures else "passed"}**
 | Average cost per message | {average_cost} |
 | Messages whose cost is not known | {len(costs) - len(known_costs)} of {len(costs)} |
 
+## Models
+
+{performances.build_table()}
+
+A reading or a verdict is checked only when the case expects one certain answer. Models that a
+case switches off on purpose are not counted as giving no answer.
+
 ## Cases that fail
 
 {failed_cases or "None."}
@@ -149,24 +185,27 @@ def read_cases() -> list[dict[str, Any]]:
     return [json.loads(line) for line in CASES_FILE.read_text(encoding="utf-8").splitlines()]
 
 
-def _check_models_are_set() -> None:
+def _read_model_settings() -> Settings:
     try:
         # The eval sets the other values itself, so only the models have to be in `.env`.
-        Settings(payments_base_url="set", webhook_secret_key="set", admin_password="set too")
+        return Settings(payments_base_url="set", webhook_secret_key="set", admin_password="set too")
     except ValidationError as error:
         problems = [f"{'.'.join(map(str, item['loc']))}: {item['msg']}" for item in error.errors()]
         sys.exit("The models in .env are not complete:\n" + "\n".join(problems))
 
 
 def main() -> None:
-    _check_models_are_set()
+    performances = ModelPerformances(_read_model_settings())
+    started_at = datetime.now(UTC)
     engine = connect_to_test_database()
-    outcomes, costs = run_cases(engine, read_cases(), models={})
+    outcomes, costs = run_cases(engine, read_cases(), models={}, performances=performances)
     failures = find_failures(outcomes, costs)
+    report = build_report(started_at, outcomes, costs, failures, performances)
 
-    REPORT_FILE.parent.mkdir(exist_ok=True)
-    REPORT_FILE.write_text(build_report(outcomes, costs, failures), encoding="utf-8")
-    print(REPORT_FILE.read_text(encoding="utf-8"))
+    REPORT_FOLDER.mkdir(parents=True, exist_ok=True)
+    report_file = REPORT_FOLDER / f"{started_at:%Y-%m-%d-%H%M%S}.md"
+    report_file.write_text(report, encoding="utf-8")
+    print(f"{report}\nWritten to {report_file}")
 
     if failures:
         sys.exit("FAILED: " + "; ".join(failures))

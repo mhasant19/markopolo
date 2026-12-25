@@ -187,3 +187,11 @@ def read_application_log_entries(log_output: io.StringIO) -> list[dict]:
     log_entries = map(json.loads, log_output.getvalue().splitlines())
 
     return [log_entry for log_entry in log_entries if log_entry["logger"] == "markopolo_fde"]
+
+
+def read_warnings(log_output: io.StringIO) -> list[dict]:
+    return [
+        log_entry
+        for log_entry in read_application_log_entries(log_output)
+        if log_entry["level"] == "warning"
+    ]

@@ -36,6 +36,20 @@ async def test_request_and_reply() -> None:
     assert result.latency_ms >= 0
 
 
+async def test_a_reply_is_logged_with_its_model_and_cost(log_output: io.StringIO) -> None:
+    """The eval measures each model from these lines."""
+
+    model = ScriptedModel(build_model_reply("a secret", cost=0.00012))
+
+    result = await model.build_chat_client().ask_for_json(**PROMPTS)
+
+    [log_entry] = read_application_log_entries(log_output)
+    assert log_entry["message"] == "The model answered"
+    assert (log_entry["model"], log_entry["cost_usd"]) == ("test/model", "0.00012")
+    assert log_entry["latency_ms"] == result.latency_ms
+    assert "a secret" not in log_output.getvalue()
+
+
 async def test_cost_that_is_not_reported_is_empty_and_zero_stays_zero() -> None:
     model = ScriptedModel(build_model_reply("a", cost=None), build_model_reply("b", cost=0))
     chat_client = model.build_chat_client()

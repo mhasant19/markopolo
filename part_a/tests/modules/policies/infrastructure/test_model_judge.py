@@ -9,7 +9,7 @@ import pytest
 from src.modules.policies.domain.policy_judge import JudgeAnswer
 from src.modules.policies.domain.policy_words import JudgeVerdict
 from src.modules.policies.infrastructure.model_judge import ModelJudge
-from tests.conftest import read_application_log_entries
+from tests.conftest import read_warnings
 from tests.fixtures.question_builder import build_question
 from tests.fixtures.scripted_model import ScriptedModel, build_judge_reply, build_model_reply
 
@@ -61,7 +61,7 @@ async def test_second_reply_is_used_when_the_first_cannot_be(
     assert len(result.calls) == len(model.requests) == 2
     assert model.requests[0].content == model.requests[1].content
 
-    [log_entry] = read_application_log_entries(log_output)
+    [log_entry] = read_warnings(log_output)
     assert log_entry["model"] == "test/model"
     assert log_entry["reason"]
 

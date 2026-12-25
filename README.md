@@ -67,6 +67,9 @@ The live service has its own key and password. They are in the submission email,
 | `uv run python -m evaluation.load_test` | 50 messages at once, and two approvers at once |
 | `uv run python -m evaluation.kill_test` | 20 kills while refunds are paid, none paid twice |
 
+Every eval keeps its own report in [reports/eval](part_a/evaluation/reports/eval), with the models it
+used and how each did.
+
 The last load test is in [load_test.md](part_a/evaluation/reports/load_test.md). Its models are
 stand-ins, so its latency is that of the service and not of a real model.
 

@@ -74,4 +74,4 @@ jobs:
         if: always()
         with:
           name: eval-report
-          path: part_a/evaluation/reports/eval.md
+          path: part_a/evaluation/reports/eval/

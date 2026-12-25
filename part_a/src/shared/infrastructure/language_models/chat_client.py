@@ -86,11 +86,20 @@ class ChatClient:
                 reply_text=None, cost_usd=None, latency_ms=_milliseconds_since(started_at)
             )
 
-        return ChatResult(
+        chat_result = ChatResult(
             reply_text=completion.choices[0].message.content or "",
             cost_usd=completion.usage.cost if completion.usage else None,
             latency_ms=_milliseconds_since(started_at),
         )
+        # The audit adds the calls for a message together. Only this tells the models apart.
+        application_logger.info(
+            "The model answered",
+            model=self.model_name,
+            latency_ms=chat_result.latency_ms,
+            cost_usd=None if chat_result.cost_usd is None else str(chat_result.cost_usd),
+        )
+
+        return chat_result
 
     async def _send(self, system_prompt: str, user_prompt: str) -> _ChatCompletion:
         response = await self._http_client.post(

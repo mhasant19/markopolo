@@ -8,7 +8,7 @@ import pytest
 
 from src.modules.agent.application.intent import Intent
 from src.modules.agent.infrastructure.model_reader import ModelReader
-from tests.conftest import read_application_log_entries
+from tests.conftest import read_warnings
 from tests.fixtures.message_builder import build_message
 from tests.fixtures.scripted_model import ScriptedModel, build_intent_reply, build_model_reply
 
@@ -64,6 +64,6 @@ async def test_two_unusable_replies_end_the_attempts(log_output: io.StringIO) ->
 
     assert (reading.status, reading.intent, len(reading.calls)) == ("unusable", None, 2)
 
-    log_entries = read_application_log_entries(log_output)
+    log_entries = read_warnings(log_output)
     assert [entry["wrong_fields"] for entry in log_entries] == [["intent"], ["intent"]]
     assert "01711000001" not in log_output.getvalue()
