@@ -1,0 +1,73 @@
+# Support agent for three brands
+
+A backend service that answers the order messages of Aurora, ByteKart and GreenLeaf in Bangla,
+English and Banglish. It looks up orders, cancels them, changes addresses, takes refund requests,
+and hands over to a human when it is not sure.
+
+A model only says what the customer wants. Code picks the brand and the customer from the event,
+never from the text, and code decides what happens. Two different models must agree, and quote the
+brand's policy, before a change that the policy covers is made.
+
+## Run it
+
+You need Docker, [uv](https://docs.astral.sh/uv/) and API keys for the models. Every command runs in
+`part_a/`.
+
+```sh
+cd part_a
+cp .env.local.example .env      # then fill in the empty values
+uv sync
+docker compose -f docker-compose.dev.yaml up -d --wait postgres
+uv run cli.py create-tenant aurora bytekart greenleaf
+docker compose -f docker-compose.dev.yaml up -d
+curl http://localhost:8000/health
+```
+
+`create-tenant` builds empty tables. The orders and policies of the brands must be in the database
+before messages about them can be answered.
+
+## Use it
+
+Send a customer message, with the webhook key from `.env`:
+
+```sh
+curl http://localhost:8000/webhook -H "X-Webhook-Key: $WEBHOOK_SECRET_KEY" --json '{
+  "event_id": "readme-1", "tenant": "bytekart", "from": "+8801711000003", "seq": 1,
+  "sent_at": "2026-12-21T10:07:00+06:00", "text": "ORD-2001 er status ki?"}'
+```
+
+List the refunds that wait for approval, with your own name and the admin password:
+
+```sh
+curl -u "Rahim:$ADMIN_PASSWORD" http://localhost:8000/admin/aurora/refunds/approvals
+```
+
+| Endpoint | What it does |
+| --- | --- |
+| `POST /webhook` | Answers one customer message |
+| `GET /admin/{tenant}/refunds/approvals` | Refunds that wait for a person |
+| `POST /admin/{tenant}/refunds/{refund_id}/approve` or `/reject` | Decides about one refund |
+| `GET /admin/{tenant}/refunds/unfinished` | Refunds not yet paid or rejected |
+| `GET /admin/{tenant}/conversations/pending` | Messages without a reply, and open handovers |
+| `GET` and `POST /admin/{tenant}/policies` | Lists the policy versions, or adds one with a start date |
+| `GET /admin/{tenant}/audit?order_id=` or `?event_id=` | Who or what decided, when, and from which inputs |
+
+The live service has its own key and password. They are in the submission email, not here.
+
+## Proof
+
+| Command, in `part_a/` | What it checks |
+| --- | --- |
+| `uv run pytest` | Rules, database, endpoints |
+| `uv run python -m evaluation.run_eval` | 42 cases with the real models: pass rate, latency and cost |
+| `uv run python -m evaluation.load_test` | 50 messages at once, and two approvers at once |
+| `uv run python -m evaluation.kill_test` | 20 kills while refunds are paid, none paid twice |
+
+The last load test is in [load_test.md](part_a/evaluation/reports/load_test.md). Its models are
+stand-ins, so its latency is that of the service and not of a real model.
+
+## Read more
+
+- [How it is built](part_a/docs/architecture.md)
+- [How to work on it](part_a/docs/development.md)
+- [What the client's data looks like](data_analysis.md)
