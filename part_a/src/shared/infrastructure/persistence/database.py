@@ -20,6 +20,13 @@ def create_database_engine(database_url: str) -> AsyncEngine:
     )
 
 
+async def list_tenants(engine: AsyncEngine) -> list[str]:
+    """Return the name of every tenant, in alphabetical order."""
+
+    async with engine.connect() as connection:
+        return await connection.run_sync(read_tenant_names)
+
+
 async def open_tenant_session(engine: AsyncEngine, tenant_name: str) -> AsyncSession:
     """Open a session in which every query goes to one tenant's schema.
 
@@ -29,10 +36,7 @@ async def open_tenant_session(engine: AsyncEngine, tenant_name: str) -> AsyncSes
 
     # This connection is returned before the session takes its own, so a request never
     # holds one connection while it waits for a second.
-    async with engine.connect() as connection:
-        tenant_names = await connection.run_sync(read_tenant_names)
-
-    if tenant_name not in tenant_names:
+    if tenant_name not in await list_tenants(engine):
         raise UnknownTenantError("There is no such tenant")
 
     tenant_engine = engine.execution_options(schema_translate_map={None: tenant_name})
