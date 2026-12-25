@@ -19,12 +19,12 @@ class Message(BaseModel):
 
 
 @failing_router.post("/test-conflict")
-def raise_conflict(message: Message) -> None:
+async def raise_conflict(message: Message) -> None:
     raise ConflictError("Already decided")
 
 
 @failing_router.get("/test-crash")
-def crash() -> None:
+async def crash() -> None:
     raise RuntimeError("a detail nobody outside may see")
 
 

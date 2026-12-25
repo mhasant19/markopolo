@@ -24,7 +24,11 @@ _TENANT_SCHEMA_NAMES_SQL = text(
 
 
 def read_tenant_names(connection: Connection) -> list[str]:
-    """Return the name of every tenant schema, in alphabetical order."""
+    """Return the name of every tenant schema, in alphabetical order.
+
+    The connection is a synchronous one, because Alembic has no other kind. The app calls this
+    through `run_sync`.
+    """
 
     rows = connection.scalars(
         _TENANT_SCHEMA_NAMES_SQL, {"non_tenant_schema_names": list(NON_TENANT_SCHEMA_NAMES)}

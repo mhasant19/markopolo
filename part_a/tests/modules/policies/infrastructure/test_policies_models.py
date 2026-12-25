@@ -14,12 +14,12 @@ from tests.fixtures.row_builders import build_policy
     [update(Policy).values(body="changed"), delete(Policy)],
     ids=["update", "delete"],
 )
-def test_policy_versions_cannot_be_changed(
+async def test_policy_versions_cannot_be_changed(
     open_tenant_session: OpenTenantSession, tenant: str, forbidden_statement
 ) -> None:
-    session = open_tenant_session(tenant)
+    session = await open_tenant_session(tenant)
     session.add(build_policy())
-    session.commit()
+    await session.commit()
 
     with pytest.raises(DBAPIError, match="is append-only"):
-        session.execute(forbidden_statement)
+        await session.execute(forbidden_statement)

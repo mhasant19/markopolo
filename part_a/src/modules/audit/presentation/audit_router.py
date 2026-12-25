@@ -12,7 +12,7 @@ audit_router = APIRouter(prefix="/admin/{tenant}", route_class=AdminRoute)
 
 
 @audit_router.get("/audit")
-def get_audit(
+async def get_audit(
     session: AdminTenantSession, order_id: str | None = None, event_id: str | None = None
 ) -> list[AuditEntryDTO]:
-    return audit_controller.list_audit_entries(AuditService(session), order_id, event_id)
+    return await audit_controller.list_audit_entries(AuditService(session), order_id, event_id)

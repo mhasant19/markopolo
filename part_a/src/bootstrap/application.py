@@ -60,5 +60,5 @@ async def _run_lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     yield
 
-    app.state.database_engine.dispose()
+    await app.state.database_engine.dispose()
     application_logger.info("The application has stopped")

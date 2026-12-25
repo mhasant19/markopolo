@@ -17,12 +17,12 @@ class Message(BaseModel):
 
 
 @webhook_router.post("/test-webhook")
-def receive_message(message: Message) -> dict[str, int]:
+async def receive_message(message: Message) -> dict[str, int]:
     return {"seq": message.seq}
 
 
 @admin_router.get("/test-admin")
-def get_signed_in_person(request: Request) -> dict[str, str]:
+async def get_signed_in_person(request: Request) -> dict[str, str]:
     return {"user": request.state.user}
 
 

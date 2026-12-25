@@ -7,12 +7,18 @@ from tests.conftest import OpenTenantSession
 from tests.fixtures.row_builders import build_order
 
 
-def test_two_tenants_can_have_the_same_order_id(open_tenant_session: OpenTenantSession) -> None:
+async def test_two_tenants_can_have_the_same_order_id(
+    open_tenant_session: OpenTenantSession,
+) -> None:
     for tenant_name in ("aurora", "bytekart"):
-        session = open_tenant_session(tenant_name)
+        session = await open_tenant_session(tenant_name)
         session.add(build_order())
-        session.commit()
+        await session.commit()
 
-    assert open_tenant_session("aurora").scalars(select(Order.order_id)).all() == ["ORD-2001"]
-    assert open_tenant_session("bytekart").scalars(select(Order.order_id)).all() == ["ORD-2001"]
-    assert open_tenant_session("greenleaf").scalars(select(Order.order_id)).all() == []
+    for tenant_name, expected_order_ids in (
+        ("aurora", ["ORD-2001"]),
+        ("bytekart", ["ORD-2001"]),
+        ("greenleaf", []),
+    ):
+        order_ids = await (await open_tenant_session(tenant_name)).scalars(select(Order.order_id))
+        assert order_ids.all() == expected_order_ids

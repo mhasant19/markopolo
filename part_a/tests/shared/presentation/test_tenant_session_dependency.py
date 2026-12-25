@@ -17,12 +17,12 @@ tenant_router = APIRouter()
 
 
 @tenant_router.get("/test-tenant/{tenant}")
-def get_tenant_orders(request: Request, session: AdminTenantSession) -> dict:
+async def get_tenant_orders(request: Request, session: AdminTenantSession) -> dict:
     application_logger.info("Listing orders")
 
     return {
         "tenant": request.state.tenant,
-        "order_ids": list(session.scalars(select(Order.order_id))),
+        "order_ids": list(await session.scalars(select(Order.order_id))),
     }
 
 
@@ -31,12 +31,12 @@ def tenant_endpoint(application: FastAPI) -> None:
     application.include_router(tenant_router)
 
 
-def test_admin_request_gets_the_session_of_its_tenant(
+async def test_admin_request_gets_the_session_of_its_tenant(
     client: TestClient, open_tenant_session: OpenTenantSession
 ) -> None:
-    session = open_tenant_session("aurora")
+    session = await open_tenant_session("aurora")
     session.add(build_order())
-    session.commit()
+    await session.commit()
 
     aurora_response = client.get("/test-tenant/aurora")
     bytekart_response = client.get("/test-tenant/bytekart")

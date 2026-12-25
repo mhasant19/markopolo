@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.audit.application.audit_dto import AuditEntryDTO
 from src.modules.audit.domain.audit_words import ActorType
@@ -16,11 +16,11 @@ from src.modules.audit.infrastructure.audit_repository import AuditRepository
 class AuditService:
     """The way every other module writes to the audit."""
 
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: AsyncSession) -> None:
         self._audit_repository = AuditRepository(session)
         self._audit_query = AuditQuery(session)
 
-    def record_decision(
+    async def record_decision(
         self,
         *,
         actor_type: ActorType,
@@ -41,7 +41,7 @@ class AuditService:
         `inputs` is what the actor saw when deciding. It is stored as JSON.
         """
 
-        self._audit_repository.insert(
+        await self._audit_repository.insert(
             AuditEntry(
                 actor_type=actor_type,
                 actor_name=actor_name,
@@ -55,15 +55,15 @@ class AuditService:
             )
         )
 
-    def list_order_entries(self, order_id: str) -> list[AuditEntryDTO]:
+    async def list_order_entries(self, order_id: str) -> list[AuditEntryDTO]:
         """Return every decision about one order, oldest first."""
 
-        return _to_dtos(self._audit_query.find_by_order(order_id))
+        return _to_dtos(await self._audit_query.find_by_order(order_id))
 
-    def list_event_entries(self, event_id: str) -> list[AuditEntryDTO]:
+    async def list_event_entries(self, event_id: str) -> list[AuditEntryDTO]:
         """Return every decision one customer message caused, oldest first."""
 
-        return _to_dtos(self._audit_query.find_by_event(event_id))
+        return _to_dtos(await self._audit_query.find_by_event(event_id))
 
 
 def _to_dtos(entries: Iterable[AuditEntry]) -> list[AuditEntryDTO]:

@@ -3,13 +3,13 @@
 import io
 import json
 import logging
-from collections.abc import Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, make_url, text
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.schema import DropSchema
 
 from cli import create_tenants
@@ -24,7 +24,7 @@ from src.shared.infrastructure.persistence.tenant_schemas_query import read_tena
 # tenants from the schemas of the database it is pointed at.
 TEST_TENANT_NAMES = ("aurora", "bytekart", "greenleaf")
 
-OpenTenantSession = Callable[[str], Session]
+OpenTenantSession = Callable[[str], Awaitable[AsyncSession]]
 AddTenant = Callable[[str], None]
 
 # Throwaway values. They only have to differ from each other.
@@ -36,8 +36,17 @@ SIGNED_IN = ("Rahim", TEST_ADMIN_PASSWORD)
 
 
 @pytest.fixture(scope="session")
+def anyio_backend() -> str:
+    """Run async tests on asyncio, as the web server does."""
+
+    return "asyncio"
+
+
+@pytest.fixture(scope="session")
 def test_database_engine() -> Iterator[Engine]:
     """Connect to the test database and rebuild its tenants from nothing.
+
+    This engine is synchronous, like the migrations it serves. The app has its own.
 
     The test database sits beside the app database and has the same name plus `_test`.
     Building the name here means the tests can never empty the app database.
@@ -93,24 +102,29 @@ def empty_test_database(test_database_engine: Engine) -> None:
 
 
 @pytest.fixture
-def open_tenant_session(test_database_engine: Engine) -> Iterator[OpenTenantSession]:
+async def open_tenant_session(test_database_engine: Engine) -> AsyncIterator[OpenTenantSession]:
     """Give the test a function that opens a session on one tenant's schema."""
 
-    opened_sessions: list[Session] = []
+    engine = database.create_database_engine(
+        test_database_engine.url.render_as_string(hide_password=False)
+    )
+    opened_sessions: list[AsyncSession] = []
 
-    def open_session(tenant: str) -> Session:
-        session = database.open_tenant_session(test_database_engine, tenant)
+    async def open_session(tenant: str) -> AsyncSession:
+        session = await database.open_tenant_session(engine, tenant)
         opened_sessions.append(session)
         return session
 
     yield open_session
 
     for session in opened_sessions:
-        session.close()
+        await session.close()
+
+    await engine.dispose()
 
 
 @pytest.fixture
-def application(test_database_engine: Engine) -> Iterator[FastAPI]:
+def application(test_database_engine: Engine) -> FastAPI:
     """Build the web app on the test database, with none of its settings from the environment."""
 
     settings = Settings(
@@ -133,9 +147,7 @@ def application(test_database_engine: Engine) -> Iterator[FastAPI]:
         llm_fallback_api_key="test-fallback-llm-key",
     )
 
-    application = create_application(settings)
-    yield application
-    application.state.database_engine.dispose()
+    return create_application(settings)
 
 
 @pytest.fixture

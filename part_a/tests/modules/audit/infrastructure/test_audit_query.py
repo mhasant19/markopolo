@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.audit.infrastructure.audit_query import AuditQuery
 from tests.conftest import OpenTenantSession
@@ -11,10 +11,10 @@ from tests.fixtures.row_builders import build_audit_entry
 
 
 @pytest.fixture
-def aurora_session(open_tenant_session: OpenTenantSession) -> Session:
+async def aurora_session(open_tenant_session: OpenTenantSession) -> AsyncSession:
     """A session on three stored entries, the newest inserted first."""
 
-    session = open_tenant_session("aurora")
+    session = await open_tenant_session("aurora")
     session.add_all(
         [
             build_audit_entry(
@@ -37,23 +37,25 @@ def aurora_session(open_tenant_session: OpenTenantSession) -> Session:
             ),
         ]
     )
-    session.commit()
+    await session.commit()
 
     return session
 
 
-def test_find_by_order_returns_oldest_first(aurora_session: Session) -> None:
-    entries = AuditQuery(aurora_session).find_by_order("ORD-2001")
+async def test_find_by_order_returns_oldest_first(aurora_session: AsyncSession) -> None:
+    entries = await AuditQuery(aurora_session).find_by_order("ORD-2001")
 
     assert [entry.decision for entry in entries] == ["older", "newer"]
 
 
-def test_find_by_event_returns_oldest_first(aurora_session: Session) -> None:
-    entries = AuditQuery(aurora_session).find_by_event("e01")
+async def test_find_by_event_returns_oldest_first(aurora_session: AsyncSession) -> None:
+    entries = await AuditQuery(aurora_session).find_by_event("e01")
 
     assert [entry.decision for entry in entries] == ["older", "other order"]
 
 
 @pytest.mark.usefixtures("aurora_session")
-def test_another_tenant_finds_nothing(open_tenant_session: OpenTenantSession) -> None:
-    assert AuditQuery(open_tenant_session("bytekart")).find_by_order("ORD-2001") == []
+async def test_another_tenant_finds_nothing(open_tenant_session: OpenTenantSession) -> None:
+    bytekart_session = await open_tenant_session("bytekart")
+
+    assert await AuditQuery(bytekart_session).find_by_order("ORD-2001") == []

@@ -8,9 +8,9 @@ health_router = APIRouter()
 
 
 @health_router.get("/health")
-def get_health(request: Request) -> dict[str, str]:
+async def get_health(request: Request) -> dict[str, str]:
     """Report that the app runs and can reach its database."""
 
-    check_database_answers(request.app.state.database_engine)
+    await check_database_answers(request.app.state.database_engine)
 
     return {"status": "ok"}
