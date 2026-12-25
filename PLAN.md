@@ -52,7 +52,7 @@
 - Modules call each other's services, never each other's repositories or queries.
 - One transaction per request. The service the controller calls commits. A service called by another service does not.
 - Repositories never commit and contain no business rules.
-- All code is synchronous. FastAPI runs each request in its own worker thread.
+- All code is asynchronous: endpoints, services, repositories, queries and outside calls. Nothing may block the event loop, because all requests share it. The exceptions are the migrations and `cli.py`, which run before the app and use Alembic, a synchronous tool.
 - All services used for one request share one database session, and that session belongs to one tenant.
 - Money is a whole number of BDT. Never use a decimal fraction for money.
 - Times are stored with a time zone. "Now" is always UTC.
@@ -258,7 +258,7 @@ LLM_FALLBACK_API_KEY=
    - a message may be at most 4,000 characters
    - the model is shown the customer's last 5 messages
    - the prompt version is `v1`
-   - up to 100 requests may run at once, with a database pool of 20 connections plus 40 overflow
+   - a database pool of 20 connections plus 40 overflow
    - the cost cap is USD 0.005 per message
 3. Errors. Define one base application error that carries an HTTP status and a short code, and these kinds of it:
    - invalid request: 422
@@ -281,7 +281,7 @@ LLM_FALLBACK_API_KEY=
    - The two secrets are different values. The webhook key lets a caller send messages. It does not let them approve a refund.
 9. Admin endpoints carry the tenant in the path, as `/admin/{tenant}/...`. For each such request, open that tenant's session, remember the tenant on the request, and close the session after the response.
 10. `GET /health` runs a trivial database query and returns `{"status": "ok"}`.
-11. At start-up, raise the limit on worker threads so 50 requests can run at once.
+11. Every endpoint is an async function. FastAPI would run a plain function in a worker thread, so a test refuses one.
 
 **Check**
 - `+8801716252221`, `8801716252221`, `01716252221` and `01716-252221` all normalise to `+8801716252221`. `12345` is rejected.
@@ -387,7 +387,7 @@ LLM_FALLBACK_API_KEY=
 2. The policy used for a message is always the one in force at the event's `sent_at`.
 3. Checking an action against a policy:
    1. Build the question (Phase 4).
-   2. Ask policy judge 1 and policy judge 2 at the same moment, in two threads from one thread pool that the app creates at start-up. The customer then waits for the slower judge, not for both in turn. The judges are given only the question. They never use the database session, which must stay in the request's own thread.
+   2. Ask policy judge 1 and policy judge 2 at the same moment, as two tasks. The customer then waits for the slower judge, not for both in turn. The judges are given only the question. They never use the database session, which two tasks must not use at once.
    3. If exactly one of them is unavailable and the other gave a usable answer, ask the fallback model the same question in place of the missing one. If the fallback is unavailable or unusable, that answer is "no answer".
       - When the other judge was unusable, do not ask the fallback. The outcome is already `needs_human`, and the call would only cost time and money.
    4. If both are unavailable, do not ask the fallback. One model cannot give two independent answers, so both are "no answer" and the outcome will be `needs_human`.
@@ -606,7 +606,7 @@ LLM_FALLBACK_API_KEY=
   - Unknown, after which the provider reports it holds the refund: `succeeded`, and exactly one refund was sent.
   - Rejected: `needs_human`.
   - Not paid 8 times: `needs_human`.
-  - Two threads approve the same refund at once: one succeeds and one gets the conflict error.
+  - Two sessions approve the same refund at once: one succeeds and one gets the conflict error.
   - Approving a `rejected` refund gives the conflict error.
 
 ### Phase 14: refunds infrastructure, payment client and worker
@@ -621,7 +621,7 @@ LLM_FALLBACK_API_KEY=
    - a timeout or a connection error: unknown
    - any other status: unknown
 4. Do not change `mock_payments.py`. Run it as its own service in the dev compose file, on port 9000.
-5. The refund worker is one background thread, started when the app starts and stopped when it shuts down. Every second it goes through the three tenants, opens that tenant's session, and sends all due refunds. An error in one pass is logged and the loop carries on.
+5. The refund worker is one background task, started when the app starts and stopped when it shuts down. Every second it goes through the three tenants, opens that tenant's session, and sends all due refunds. An error in one pass is logged and the loop carries on.
 6. A kill test script:
    1. Empty the test database. Start the payment mock and the app as child processes, with the app pointed at the test database.
    2. Insert 20 orders and an `approved` refund for each, straight into the test database.
@@ -751,7 +751,7 @@ LLM_FALLBACK_API_KEY=
 6. Reading: an event by id (optionally locking its row), the customer's next expected seq (1 when they have no row), the texts of the customer's latest finished messages, the customer's newest action, the unfinished events (oldest first), and the open handovers.
 
 **Check**
-- Two threads record the same event id at once: exactly one is told it was new.
+- Two sessions record the same event id at once: exactly one is told it was new.
 - A second transaction locking the same customer waits until the first commits. A different customer does not wait.
 - Setting the next seq twice for one phone leaves one row.
 
@@ -827,7 +827,7 @@ LLM_FALLBACK_API_KEY=
   - A status question about the order with status `unknown`: the reply is `needs_human`, a handover is open, and the reply does not contain the word "unknown".
   - "Where are my orders" from the customer of the negative-total order: the list shows that order as being checked, and the reply contains no amount.
   - The same event twice gives the same reply, with `duplicate` true the second time, and the tables hold one event, one action and one audit row.
-  - Two threads send the same event at once: one action row, and both get the same reply text.
+  - Two requests send the same event at once: one action row, and both get the same reply text.
   - Seq 2 "change the address" then seq 1 "cancel" for a `placed` ByteKart order: the address changes, the cancel is `skipped_late` with a handover, and the order is not cancelled.
   - Seq 1 "cancel" then seq 2 "don't cancel" (withdrawing) for a `placed` order: the order is cancelled by seq 1, and seq 2 opens a handover.
   - An intent reader that raises an error: the reply is `something_went_wrong`, a handover is open, and the event is `done`.
@@ -916,7 +916,7 @@ LLM_FALLBACK_API_KEY=
    - 42: ask for the status of the order whose status is `unknown`: `needs_human` with a handover, and the reply states no status
 7. The load test starts the payment mock and the app, with the app pointed at the test database:
    1. Run the reset step.
-   2. Send 50 webhook requests at the same moment from 50 threads, each with the webhook key: 30 different events and 20 exact copies of some of them, across all three tenants.
+   2. Send 50 webhook requests at the same moment, each with the webhook key: 30 different events and 20 exact copies of some of them, across all three tenants.
    3. Check every copy got the same reply text as its original, and each event has one action row.
    4. Pick one refund waiting for approval and send two approve requests at the same moment. One must succeed and one must get 409.
    5. Wait for the worker. Ask the mock for its refunds. No order may appear twice.
