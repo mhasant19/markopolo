@@ -84,6 +84,22 @@ ask for one order or one event:
 curl -u "Your Name:$ADMIN_PASSWORD" "http://localhost:8000/admin/aurora/audit?order_id=ORD-2001"
 ```
 
+## Policies
+
+A brand's policy is its text and nothing else. Two judges, which are different models, each say
+whether it allows an action, and code combines the two answers:
+
+| The two judges | Outcome |
+|---|---|
+| Both `allowed` | `allowed` |
+| Both `refused` | `refused` |
+| Both `not_covered` | `allowed` for a cancellation or an address change, `needs_human` for a refund |
+| Anything else | `needs_human` |
+
+- A judge sees the policy and the order, never the customer's message, phone or address.
+- An `allowed` or `refused` answer must quote the policy. Code checks that the quote is really in
+  the text, ignoring letter case and line breaks. An answer that fails the check is not used.
+
 ## Migrations
 
 The `migrate` service brings every tenant that exists to the latest migration, then exits.

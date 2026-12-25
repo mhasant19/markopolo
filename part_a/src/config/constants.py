@@ -20,6 +20,8 @@ MODEL_CALL_TIMEOUT_SECONDS = 8
 # unusable answer the request goes to a human.
 MODEL_ANSWER_MAX_ATTEMPTS = 2
 PROMPT_VERSION = "v1"
+# The prompt of the two policy judges. Recorded with every policy decision.
+JUDGE_PROMPT_VERSION = "v1"
 RECENT_MESSAGES_SHOWN_TO_MODEL = 5
 MAX_AVERAGE_COST_PER_MESSAGE_USD = Decimal("0.005")
 
