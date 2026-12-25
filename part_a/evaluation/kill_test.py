@@ -16,7 +16,7 @@ from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine
 
 from evaluation.child_processes import (
     UNAVAILABLE_MODELS,
@@ -24,16 +24,14 @@ from evaluation.child_processes import (
     run_app,
     run_payment_mock,
 )
+from evaluation.refund_checks import find_payment_problems, read_refunds, wait_until_settled
 from evaluation.reset_database import (
     TENANTS,
     connect_to_test_database,
     open_session,
     reset_test_database,
 )
-from src.modules.refunds.infrastructure.refunds_models import Refund
 from tests.fixtures.row_builders import build_order, build_refund
-
-_LONGEST_WAIT_SECONDS = 420
 
 
 def run_kill_test(refund_count: int, kill_count: int) -> list[str]:
@@ -54,11 +52,11 @@ def run_kill_test(refund_count: int, kill_count: int) -> list[str]:
             app.kill()
             app.start()
 
-        _wait_until_settled(engine)
-        problems = _find_problems(_read_refunds(engine), read_provider_refunds())
+        wait_until_settled(engine)
+        problems = find_payment_problems(read_refunds(engine), read_provider_refunds())
 
-    statuses = Counter(refund.status for _, refund in _read_refunds(engine))
-    attempts = sum(refund.attempts for _, refund in _read_refunds(engine))
+    statuses = Counter(refund.status for _, refund in read_refunds(engine))
+    attempts = sum(refund.attempts for _, refund in read_refunds(engine))
     print(f"{refund_count} refunds, {kill_count} kills, {attempts} payment attempts")
     print("Final statuses: " + ", ".join(f"{count} {name}" for name, count in statuses.items()))
 
@@ -83,42 +81,6 @@ def _store_approved_refunds(engine: Engine, refund_count: int) -> None:
                 )
             )
             session.commit()
-
-
-def _read_refunds(engine: Engine) -> list[tuple[str, Refund]]:
-    refunds = []
-
-    for tenant in TENANTS:
-        with open_session(engine, tenant) as session:
-            refunds += [(tenant, refund) for refund in session.scalars(select(Refund))]
-
-    return refunds
-
-
-def _wait_until_settled(engine: Engine) -> None:
-    deadline = time.monotonic() + _LONGEST_WAIT_SECONDS
-
-    while any(refund.status in ("approved", "sending") for _, refund in _read_refunds(engine)):
-        if time.monotonic() > deadline:
-            raise TimeoutError("Some refunds were never settled")
-
-        time.sleep(1)
-
-
-def _find_problems(refunds: list[tuple[str, Refund]], paid: list[dict]) -> list[str]:
-    times_paid = Counter((payment["tenant"], payment["order_id"]) for payment in paid)
-    problems = [f"{order} was refunded {n} times" for order, n in times_paid.items() if n > 1]
-
-    for tenant, refund in refunds:
-        is_paid = (tenant, refund.order_id) in times_paid
-
-        if is_paid != (refund.status == "succeeded"):
-            problems.append(
-                f"{tenant} {refund.order_id} is {refund.status}, "
-                f"and the provider {'paid' if is_paid else 'did not pay'} it"
-            )
-
-    return problems
 
 
 def main() -> None:
