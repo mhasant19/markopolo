@@ -8,17 +8,18 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine, make_url, text
+from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.schema import DropSchema
 
 from cli import create_tenants
 from src.bootstrap.application import create_application
 from src.bootstrap.orm_models import all_tables_metadata
-from src.config.settings import DatabaseSettings, Settings
+from src.config.settings import Settings
 from src.shared.infrastructure.logging.application_logger import create_log_formatter
 from src.shared.infrastructure.persistence import database
 from src.shared.infrastructure.persistence.tenant_schemas_query import read_tenant_names
+from tests.fixtures.database_url import read_test_database_url
 from tests.fixtures.fake_payment_provider import PAID, FakePaymentProvider
 
 # The tenants the tests create for themselves. The app has no such list: it reads the
@@ -49,15 +50,11 @@ def test_database_engine() -> Iterator[Engine]:
 
     This engine is synchronous, like the migrations it serves. The app has its own.
 
-    The test database sits beside the app database and has the same name plus `_test`.
-    Building the name here means the tests can never empty the app database.
-
     Every tenant schema is dropped first, so each run proves that the migrations build a
     tenant from scratch.
     """
 
-    app_database_url = make_url(DatabaseSettings().database_url)
-    test_database_url = app_database_url.set(database=f"{app_database_url.database}_test")
+    test_database_url = read_test_database_url()
 
     engine = create_engine(test_database_url)
 
