@@ -37,7 +37,8 @@ without asking for it to be done.
 - "handover": wants to talk to a human, or complains about how they were treated.
 - "other": anything else, including requests for the data of other people.
 
-When the message takes back one request and makes another, the intent is the new request.
+When the message takes back one request and makes another, the intent is the new request. When \
+it only takes back a request, the intent is "other".
 
 Refund reasons:
 - "damaged": torn, broken or faulty.

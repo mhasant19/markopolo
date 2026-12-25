@@ -62,22 +62,30 @@ async def test_recent_texts_are_the_customers_last_answered_ones(
     assert texts == ["second", "third"]
 
 
-async def test_newest_action_of_the_customer(open_tenant_session: OpenTenantSession) -> None:
+async def test_newest_change_of_the_customer(open_tenant_session: OpenTenantSession) -> None:
     session = await open_tenant_session("aurora")
     session.add_all(
         [
             build_event(event_id="e1"),
             build_event(event_id="e2"),
-            build_event(event_id="e3", phone=OTHER_PHONE),
+            build_event(event_id="e3"),
+            build_event(event_id="e4", phone=OTHER_PHONE),
         ]
     )
     await session.flush()
 
-    for minute, event_id in enumerate(("e1", "e2", "e3")):
+    actions = {
+        "e1": "address_change",
+        "e2": "cancellation",
+        "e3": "order_lookup",
+        "e4": "cancellation",
+    }
+
+    for minute, (event_id, action_type) in enumerate(actions.items()):
         session.add(
             Action(
                 event_id=event_id,
-                type="cancellation",
+                type=action_type,
                 outcome="executed",
                 created_at=NOW + timedelta(minutes=minute),
             )
@@ -86,8 +94,8 @@ async def test_newest_action_of_the_customer(open_tenant_session: OpenTenantSess
     await session.flush()
     conversations_query = ConversationsQuery(session)
 
-    assert (await conversations_query.find_newest_action(PHONE)).event_id == "e2"
-    assert await conversations_query.find_newest_action("+8801711000003") is None
+    assert (await conversations_query.find_newest_change(PHONE)).event_id == "e2"
+    assert await conversations_query.find_newest_change("+8801711000003") is None
 
 
 async def test_what_is_still_pending(open_tenant_session: OpenTenantSession) -> None:

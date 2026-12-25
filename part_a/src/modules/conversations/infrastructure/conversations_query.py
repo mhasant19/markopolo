@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.modules.conversations.domain.conversation_rules import STATE_CHANGING_ACTIONS
 from src.modules.conversations.domain.conversation_words import EventStatus, HandoverStatus
 from src.modules.conversations.infrastructure.conversations_models import (
     Action,
@@ -54,11 +55,13 @@ class ConversationsQuery:
 
         return list((await self._session.scalars(statement)).all())[::-1]
 
-    async def find_newest_action(self, phone: str) -> Action | None:
+    async def find_newest_change(self, phone: str) -> Action | None:
+        """Return the last thing the customer asked to have done. A question does not count."""
+
         statement = (
             select(Action)
             .join(Event, Event.event_id == Action.event_id)
-            .where(Event.phone == phone)
+            .where(Event.phone == phone, Action.type.in_(STATE_CHANGING_ACTIONS))
             .order_by(Action.created_at.desc())
             .limit(1)
         )

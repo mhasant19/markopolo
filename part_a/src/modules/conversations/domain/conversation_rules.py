@@ -5,7 +5,7 @@ No message waits for an earlier one. A message is handled when it arrives.
 
 from src.modules.conversations.domain.conversation_words import ActionType
 
-_STATE_CHANGING_ACTIONS = frozenset(
+STATE_CHANGING_ACTIONS = frozenset(
     {ActionType.CANCELLATION, ActionType.ADDRESS_CHANGE, ActionType.REFUND_REQUEST}
 )
 
@@ -17,7 +17,7 @@ def must_be_skipped(action: str, seq: int, next_seq: int) -> bool:
     and a newer message may have replaced what it asks for. A late question is still answered.
     """
 
-    return seq < next_seq and action in _STATE_CHANGING_ACTIONS
+    return seq < next_seq and action in STATE_CHANGING_ACTIONS
 
 
 def find_next_seq(seq: int, next_seq: int) -> int:
