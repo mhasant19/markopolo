@@ -1,0 +1,10 @@
+# Only what the Dockerfile copies may enter the image. The secrets in .env never do.
+*
+!pyproject.toml
+!uv.lock
+!.python-version
+!alembic.ini
+!cli.py
+!migrations
+!src
+**/__pycache__
