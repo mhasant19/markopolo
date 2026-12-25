@@ -32,7 +32,7 @@ def test_secret_inside_an_exception_is_hidden(log_output: io.StringIO) -> None:
 def test_context_is_added_until_a_new_one_starts(log_output: io.StringIO) -> None:
     start_log_context()
 
-    # FastAPI does this: a worker thread runs in a copy of the request's context.
+    # A task started during a request runs in a copy of the request's context like this.
     copy_context().run(add_to_log_context, tenant="aurora")
     application_logger.info("First request", order_id="ORD-2001")
 

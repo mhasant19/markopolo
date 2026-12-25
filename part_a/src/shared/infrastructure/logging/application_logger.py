@@ -31,9 +31,9 @@ structlog.configure(
 
 application_logger: structlog.stdlib.BoundLogger = structlog.stdlib.get_logger("markopolo_fde")
 
-# Holds a dictionary that is changed in place, not replaced. FastAPI runs parts of one request
-# in different threads, each with a copy of the context. The copies share this dictionary.
-# structlog.contextvars is not used, because a value it sets in one thread stays in that thread.
+# Holds a dictionary that is changed in place, not replaced. A task started during a request gets
+# a copy of the context, and the copies share this dictionary. structlog.contextvars is not used,
+# because a value it sets in one task stays in that task.
 _log_context: ContextVar[dict[str, str] | None] = ContextVar("log_context", default=None)
 
 
