@@ -11,7 +11,7 @@ class FakePolicyJudge(PolicyJudge):
         self._scripted_result = scripted_result
         self.questions_asked: list[PolicyQuestion] = []
 
-    def judge(self, question: PolicyQuestion) -> JudgeResult:
+    async def judge(self, question: PolicyQuestion) -> JudgeResult:
         self.questions_asked.append(question)
 
         return self._scripted_result

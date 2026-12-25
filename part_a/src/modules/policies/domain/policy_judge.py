@@ -50,7 +50,7 @@ class PolicyJudge(ABC):
     """A model that says whether a policy allows an action."""
 
     @abstractmethod
-    def judge(self, question: PolicyQuestion) -> JudgeResult:
+    async def judge(self, question: PolicyQuestion) -> JudgeResult:
         """Answer one question. This never raises: a failure is told by the result's status."""
 
 
