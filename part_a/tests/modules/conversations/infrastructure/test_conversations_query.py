@@ -1,0 +1,111 @@
+"""Checks that each read returns the right rows in the right order."""
+
+from datetime import UTC, datetime, timedelta
+
+from src.modules.conversations.infrastructure.conversations_models import (
+    Action,
+    Conversation,
+    Handover,
+)
+from src.modules.conversations.infrastructure.conversations_query import ConversationsQuery
+from tests.conftest import OpenTenantSession
+from tests.fixtures.row_builders import build_event
+
+PHONE = "+8801711000001"
+OTHER_PHONE = "+8801711000002"
+NOW = datetime(2026, 12, 21, 12, tzinfo=UTC)
+
+
+async def test_event_is_read_as_it_is_now(open_tenant_session: OpenTenantSession) -> None:
+    session = await open_tenant_session("aurora")
+    event = build_event()
+    session.add(event)
+    await session.commit()
+
+    other_session = await open_tenant_session("aurora")
+    other_query = ConversationsQuery(other_session)
+    (await other_query.find_event_for_update("e01")).status = "done"
+    await other_session.commit()
+
+    conversations_query = ConversationsQuery(session)
+    assert (await conversations_query.find_event_for_update("e01")).status == "done"
+    assert await conversations_query.find_event_for_update("e02") is None
+
+
+async def test_next_seq(open_tenant_session: OpenTenantSession) -> None:
+    session = await open_tenant_session("aurora")
+    session.add(Conversation(phone=PHONE, next_seq=4))
+    await session.flush()
+
+    assert await ConversationsQuery(session).find_next_seq(PHONE) == 4
+    assert await ConversationsQuery(session).find_next_seq(OTHER_PHONE) == 1
+
+
+async def test_recent_texts_are_the_customers_last_answered_ones(
+    open_tenant_session: OpenTenantSession,
+) -> None:
+    session = await open_tenant_session("aurora")
+    session.add_all(
+        [
+            build_event(event_id="e1", seq=1, text="first", status="done"),
+            # Arrived in the wrong order.
+            build_event(event_id="e3", seq=3, text="third", status="done"),
+            build_event(event_id="e2", seq=2, text="second", status="done"),
+            build_event(event_id="e4", seq=4, text="not answered yet"),
+            build_event(event_id="e5", seq=5, text="of another", status="done", phone=OTHER_PHONE),
+        ]
+    )
+    await session.flush()
+
+    texts = await ConversationsQuery(session).find_recent_texts(PHONE, limit=2)
+
+    assert texts == ["second", "third"]
+
+
+async def test_newest_action_of_the_customer(open_tenant_session: OpenTenantSession) -> None:
+    session = await open_tenant_session("aurora")
+    session.add_all(
+        [
+            build_event(event_id="e1"),
+            build_event(event_id="e2"),
+            build_event(event_id="e3", phone=OTHER_PHONE),
+        ]
+    )
+    await session.flush()
+
+    for minute, event_id in enumerate(("e1", "e2", "e3")):
+        session.add(
+            Action(
+                event_id=event_id,
+                type="cancellation",
+                outcome="executed",
+                created_at=NOW + timedelta(minutes=minute),
+            )
+        )
+
+    await session.flush()
+    conversations_query = ConversationsQuery(session)
+
+    assert (await conversations_query.find_newest_action(PHONE)).event_id == "e2"
+    assert await conversations_query.find_newest_action("+8801711000003") is None
+
+
+async def test_what_is_still_pending(open_tenant_session: OpenTenantSession) -> None:
+    session = await open_tenant_session("aurora")
+    session.add_all(
+        [
+            build_event(event_id="newer", received_at=NOW),
+            build_event(event_id="older", received_at=NOW - timedelta(minutes=1)),
+            build_event(event_id="answered", status="done"),
+            Handover(event_id="open", phone=PHONE, reason="asked for a human"),
+            Handover(event_id="closed", phone=PHONE, reason="late", status="closed"),
+        ]
+    )
+    await session.flush()
+    conversations_query = ConversationsQuery(session)
+
+    events = await conversations_query.find_unfinished_events()
+    handovers = await conversations_query.find_open_handovers()
+
+    assert [event.event_id for event in events] == ["older", "newer"]
+    assert [handover.event_id for handover in handovers] == ["open"]
