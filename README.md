@@ -10,8 +10,9 @@ brand's policy, before a change that the policy covers is made.
 
 ## Run it
 
-You need Docker, [uv](https://docs.astral.sh/uv/) and API keys for the models. Every command runs in
-`part_a/`.
+You need [Docker](https://docs.docker.com/get-docker/),
+[uv](https://docs.astral.sh/uv/getting-started/installation/) and API keys for the models. Every
+command runs in `part_a/`.
 
 ```sh
 cd part_a
