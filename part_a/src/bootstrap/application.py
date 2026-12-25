@@ -1,7 +1,8 @@
 """Puts the web app together."""
 
+import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 import httpx
 from fastapi import FastAPI
@@ -13,6 +14,9 @@ from src.config.settings import Settings
 from src.modules.audit.presentation.audit_router import audit_router
 from src.modules.policies.application.policy_check_service import PolicyCheckService
 from src.modules.policies.presentation.policies_router import policies_router
+from src.modules.refunds.infrastructure.payment_client import PaymentClient
+from src.modules.refunds.infrastructure.refund_worker import RefundWorker
+from src.modules.refunds.presentation.refunds_router import refunds_router
 from src.shared.infrastructure.logging.application_logger import (
     application_logger,
     start_log_context,
@@ -44,11 +48,17 @@ def create_application(settings: Settings) -> FastAPI:
         create_policy_judges(settings, app.state.model_http_client)
     )
 
+    app.state.payment_http_client = httpx.AsyncClient()
+    app.state.payment_provider = PaymentClient(
+        app.state.payment_http_client, settings.payments_base_url
+    )
+
     app.add_middleware(LogContextMiddleware)
     register_exception_handlers(app)
     app.include_router(health_router)
     app.include_router(audit_router)
     app.include_router(policies_router)
+    app.include_router(refunds_router)
 
     return app
 
@@ -66,10 +76,19 @@ class LogContextMiddleware:
 
 @asynccontextmanager
 async def _run_lifespan(app: FastAPI) -> AsyncIterator[None]:
+    refund_worker = RefundWorker(app.state.database_engine, app.state.payment_provider)
+    refund_worker_task = asyncio.create_task(refund_worker.run_forever())
     application_logger.info("The application has started")
 
     yield
 
+    # A refund caught in the middle stays `sending`, and is settled after the next start.
+    refund_worker_task.cancel()
+
+    with suppress(asyncio.CancelledError):
+        await refund_worker_task
+
+    await app.state.payment_http_client.aclose()
     await app.state.model_http_client.aclose()
     await app.state.database_engine.dispose()
     application_logger.info("The application has stopped")

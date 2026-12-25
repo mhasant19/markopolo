@@ -19,6 +19,7 @@ from src.config.settings import DatabaseSettings, Settings
 from src.shared.infrastructure.logging.application_logger import create_log_formatter
 from src.shared.infrastructure.persistence import database
 from src.shared.infrastructure.persistence.tenant_schemas_query import read_tenant_names
+from tests.fixtures.fake_payment_provider import PAID, FakePaymentProvider
 
 # The tenants the tests create for themselves. The app has no such list: it reads the
 # tenants from the schemas of the database it is pointed at.
@@ -150,9 +151,12 @@ def settings(test_database_engine: Engine) -> Settings:
 
 @pytest.fixture
 def application(settings: Settings) -> FastAPI:
-    """Build the web app on the test database."""
+    """Build the web app on the test database, with a payment provider that moves no money."""
 
-    return create_application(settings)
+    application = create_application(settings)
+    application.state.payment_provider = FakePaymentProvider(PAID)
+
+    return application
 
 
 @pytest.fixture
