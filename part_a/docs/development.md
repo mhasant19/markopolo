@@ -128,6 +128,16 @@ whether it allows an action, and code combines the two answers:
 - The version used for a message is the one in force when the message was sent.
 - The judge prompt is in the policies module. Its version is recorded with every decision.
 
+## Orders
+
+- An order can only be read or changed together with the customer's phone. Another customer's
+  order looks exactly like one that does not exist.
+- An order with status `unknown` or a total that is not above zero is untrusted. Every request
+  about it goes to a human.
+- A delivered or cancelled order cannot be cancelled or sent elsewhere. This is checked before
+  the policy, because a policy that says nothing allows the action.
+- A change only applies while the order still has the status the decision was based on.
+
 ## Migrations
 
 The `migrate` service brings every tenant that exists to the latest migration, then exits.
