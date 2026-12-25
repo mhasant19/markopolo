@@ -10,10 +10,11 @@ import httpx
 from sqlalchemy import URL
 
 PROJECT_FOLDER = Path(__file__).parent.parent
+MODEL_MOCK = PROJECT_FOLDER / "evaluation" / "model_mock.py"
 PAYMENT_MOCK = PROJECT_FOLDER.parent / "task" / "data" / "mock_payments.py"
 
 # Not the usual ports, so a running dev stack is never hit by accident.
-MOCK_PORT, APP_PORT = 19000, 18000
+MOCK_PORT, MODEL_MOCK_PORT, APP_PORT = 19000, 19001, 18000
 MOCK_URL, APP_URL = f"http://127.0.0.1:{MOCK_PORT}", f"http://127.0.0.1:{APP_PORT}"
 
 # Throwaway values. They are not the ones of any deployment.
@@ -27,6 +28,17 @@ UNAVAILABLE_MODELS = {
     f"LLM_{model}_{setting}": value
     for model in _MODELS
     for setting, value in (("BASE_URL", NOWHERE), ("MODEL", model), ("API_KEY", "none"))
+}
+
+
+MOCK_MODELS = {
+    f"LLM_{model}_{setting}": value
+    for model in _MODELS
+    for setting, value in (
+        ("BASE_URL", f"http://127.0.0.1:{MODEL_MOCK_PORT}"),
+        ("MODEL", model),
+        ("API_KEY", "none"),
+    )
 }
 
 
@@ -86,6 +98,15 @@ def run_payment_mock(log_folder: Path) -> ChildProcess:
         f"{MOCK_URL}/refunds",
         {"PORT": str(MOCK_PORT)},
         log_folder / "payments.log",
+    )
+
+
+def run_model_mock(log_folder: Path) -> ChildProcess:
+    return ChildProcess(
+        [sys.executable, str(MODEL_MOCK)],
+        f"http://127.0.0.1:{MODEL_MOCK_PORT}",
+        {"PORT": str(MODEL_MOCK_PORT)},
+        log_folder / "models.log",
     )
 
 
