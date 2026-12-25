@@ -1,0 +1,20 @@
+info:
+  name: Refunds waiting for approval
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/admin/{{tenant}}/refunds/approvals"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        // An empty list clears the ID, so an earlier refund is never decided by mistake.
+        const approvals = Array.isArray(res.body) ? res.body : [];
+        bru.setVar("refundId", approvals.length ? approvals[0].refund.id : "");
+
+docs: |-
+  Remembers the first refund in the list as `refundId`, which "Approve" and "Reject" use.

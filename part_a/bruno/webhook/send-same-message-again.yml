@@ -1,0 +1,25 @@
+info:
+  name: Send the same message again
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/webhook"
+  headers:
+    - name: X-Webhook-Key
+      value: "{{WEBHOOK_SECRET_KEY}}"
+  body:
+    type: json
+    data: |-
+      {
+        "event_id": "{{eventId}}",
+        "tenant": "{{tenant}}",
+        "from": "+8801711000003",
+        "seq": {{seq}},
+        "sent_at": "{{sentAt}}",
+        "text": "ORD-2001 er status ki?"
+      }
+
+docs: |-
+  Send "Send a message" first. The reply must be the same, with `duplicate` set to true.

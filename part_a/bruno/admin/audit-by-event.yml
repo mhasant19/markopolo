@@ -1,0 +1,16 @@
+info:
+  name: Audit of the last message
+  type: http
+  seq: 9
+
+http:
+  method: GET
+  url: "{{baseUrl}}/admin/{{tenant}}/audit?event_id={{eventId}}"
+  params:
+    - name: event_id
+      value: "{{eventId}}"
+      type: query
+  auth: inherit
+
+docs: |-
+  Send "Send a message" first.

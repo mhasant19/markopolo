@@ -1,0 +1,13 @@
+name: local
+variables:
+  - name: baseUrl
+    value: http://localhost:8000
+  - name: tenant
+    value: bytekart
+  # Written to the audit as the person who decided.
+  - name: adminName
+    value: Rahim
+  - secret: true
+    name: WEBHOOK_SECRET_KEY
+  - secret: true
+    name: ADMIN_PASSWORD

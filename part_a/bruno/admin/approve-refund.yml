@@ -1,0 +1,13 @@
+info:
+  name: Approve the first refund
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/admin/{{tenant}}/refunds/{{refundId}}/approve"
+  auth: inherit
+
+docs: |-
+  Send "Refunds waiting for approval" first. This decides about the first refund in its list.
+  To decide about another one, put its ID in the URL.

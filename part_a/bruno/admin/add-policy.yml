@@ -1,0 +1,20 @@
+info:
+  name: Add a policy version
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{baseUrl}}/admin/{{tenant}}/policies"
+  body:
+    type: json
+    data: |-
+      {
+        "effective_from": "2099-01-01T00:00:00+06:00",
+        "body": "# Refunds\n\nWrite the whole policy here, in markdown."
+      }
+  auth: inherit
+
+docs: |-
+  The start date is far away, so trying this does not change the policy in force. A version
+  cannot be removed through the API.

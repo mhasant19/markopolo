@@ -1,0 +1,38 @@
+info:
+  name: Send a message
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/webhook"
+  headers:
+    - name: X-Webhook-Key
+      value: "{{WEBHOOK_SECRET_KEY}}"
+  body:
+    type: json
+    data: |-
+      {
+        "event_id": "{{eventId}}",
+        "tenant": "{{tenant}}",
+        "from": "+8801711000003",
+        "seq": {{seq}},
+        "sent_at": "{{sentAt}}",
+        "text": "ORD-2001 er status ki?"
+      }
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // The seconds since 1970 keep growing, so each message counts as newer than the last.
+        const now = new Date();
+        bru.setVar("eventId", "bruno-" + now.getTime());
+        bru.setVar("seq", Math.floor(now.getTime() / 1000));
+        bru.setVar("sentAt", now.toISOString());
+
+docs: |-
+  Sends a new message each time. Change `text` to ask for something else.
+
+  After this, a message from the same number with a small `seq`, such as the one in the README,
+  counts as late: questions are still answered, but changes and refunds are skipped.

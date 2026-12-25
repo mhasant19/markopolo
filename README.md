@@ -43,6 +43,9 @@ List the refunds that wait for approval, with your own name and the admin passwo
 curl -u "Rahim:$ADMIN_PASSWORD" http://localhost:8000/admin/aurora/refunds/approvals
 ```
 
+To try every endpoint without `curl`, open the folder `part_a/bruno` as a collection in
+[Bruno](https://www.usebruno.com/downloads). Its overview says how to set the key and the password.
+
 | Endpoint | What it does |
 | --- | --- |
 | `POST /webhook` | Answers one customer message |
