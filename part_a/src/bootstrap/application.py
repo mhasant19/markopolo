@@ -16,6 +16,7 @@ from src.modules.audit.presentation.audit_router import audit_router
 from src.modules.conversations.infrastructure.unfinished_messages import (
     answer_unfinished_messages,
 )
+from src.modules.conversations.presentation.conversations_router import conversations_router
 from src.modules.conversations.presentation.webhook_router import webhook_router
 from src.modules.policies.application.policy_check_service import PolicyCheckService
 from src.modules.policies.presentation.policies_router import policies_router
@@ -63,6 +64,7 @@ def create_application(settings: Settings) -> FastAPI:
     register_exception_handlers(app)
     app.include_router(health_router)
     app.include_router(webhook_router)
+    app.include_router(conversations_router)
     app.include_router(audit_router)
     app.include_router(policies_router)
     app.include_router(refunds_router)
