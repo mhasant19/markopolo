@@ -27,7 +27,6 @@ MAX_AVERAGE_COST_PER_MESSAGE_USD = Decimal("0.005")
 
 MESSAGE_MAX_CHARACTERS = 4_000
 
-# Requests and database connections. A request beyond the 60 connections waits for one.
-MAX_CONCURRENT_REQUESTS = 100
+# Database connections. A request beyond the 60 connections waits for one.
 DATABASE_POOL_SIZE = 20
 DATABASE_POOL_MAX_OVERFLOW = 40

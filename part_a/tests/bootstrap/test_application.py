@@ -1,8 +1,8 @@
 """Checks what holds for the assembled app as a whole."""
 
+import inspect
 import io
 
-from anyio.to_thread import current_default_thread_limiter
 from fastapi import FastAPI
 from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
@@ -35,8 +35,8 @@ def test_log_names_the_tenant_of_its_own_request_only(
     assert "tenant" not in unknown_path_entry
 
 
-def test_enough_worker_threads_for_fifty_requests(client: TestClient) -> None:
-    async def read_thread_limit() -> float:
-        return current_default_thread_limiter().total_tokens
+def test_every_endpoint_is_asynchronous(application: FastAPI) -> None:
+    """FastAPI accepts a plain function too, and would quietly run it in a thread."""
 
-    assert client.portal.call(read_thread_limit) >= 50
+    for context in iter_route_contexts(application.routes):
+        assert inspect.iscoroutinefunction(context.original_route.endpoint), context.path

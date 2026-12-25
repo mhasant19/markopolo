@@ -3,12 +3,10 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from anyio.to_thread import current_default_thread_limiter
 from fastapi import FastAPI
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from src.bootstrap import orm_models  # noqa: F401
-from src.config.constants import MAX_CONCURRENT_REQUESTS
 from src.config.settings import Settings
 from src.modules.audit.presentation.audit_router import audit_router
 from src.shared.infrastructure.logging.application_logger import (
@@ -54,8 +52,6 @@ class LogContextMiddleware:
 
 @asynccontextmanager
 async def _run_lifespan(app: FastAPI) -> AsyncIterator[None]:
-    # All endpoints are synchronous and take a worker thread each. The default of 40 is too few.
-    current_default_thread_limiter().total_tokens = MAX_CONCURRENT_REQUESTS
     application_logger.info("The application has started")
 
     yield
