@@ -26,6 +26,7 @@ RECENT_MESSAGES_SHOWN_TO_MODEL = 5
 MAX_AVERAGE_COST_PER_MESSAGE_USD = Decimal("0.005")
 
 MESSAGE_MAX_CHARACTERS = 4_000
+ADDRESS_MAX_CHARACTERS = 300
 
 # Database connections. A request beyond the 60 connections waits for one.
 DATABASE_POOL_SIZE = 20
