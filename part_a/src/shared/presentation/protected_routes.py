@@ -55,11 +55,28 @@ class AdminRoute(APIRoute):
             if credentials is None or not policy.allows(credentials.username, credentials.password):
                 raise AdminSignInRequiredError("Sign in with your name and the admin password")
 
+            if _comes_from_another_site(request):
+                raise UnauthorizedError("Admin actions must be sent from the admin pages")
+
             request.state.user = credentials.username.strip()
 
             return await handle_allowed_request(request)
 
         return handle_request
+
+
+def _comes_from_another_site(request: Request) -> bool:
+    """Return whether another website made this browser send a request that changes something.
+
+    A browser adds the saved password to every request to this address, even when a form on
+    someone else's page sends it. It also says where the request came from, in a header that
+    a page cannot set. Tools such as curl do not send the header.
+    """
+
+    is_change = request.method not in ("GET", "HEAD")
+    origin = request.headers.get("Sec-Fetch-Site", "none")
+
+    return is_change and origin not in ("same-origin", "none")
 
 
 class AdminSignInRequiredError(UnauthorizedError):

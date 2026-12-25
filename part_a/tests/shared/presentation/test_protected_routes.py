@@ -26,6 +26,11 @@ async def get_signed_in_person(request: Request) -> dict[str, str]:
     return {"user": request.state.user}
 
 
+@admin_router.post("/test-admin")
+async def change_something() -> None:
+    pass
+
+
 @pytest.fixture(autouse=True)
 def protected_endpoints(application: FastAPI) -> None:
     application.include_router(webhook_router)
@@ -78,3 +83,15 @@ def test_admin_refuses_a_caller_who_is_not_signed_in(
 
 def test_admin_request_knows_its_person(client: TestClient) -> None:
     assert client.get("/test-admin", auth=SIGNED_IN).json() == {"user": "Rahim"}
+
+
+@pytest.mark.parametrize(
+    ("origin", "expected_status"),
+    [("cross-site", 401), ("same-site", 401), ("same-origin", 200), ("none", 200)],
+)
+def test_another_website_cannot_use_the_saved_password(
+    client: TestClient, origin: str, expected_status: int
+) -> None:
+    response = client.post("/test-admin", auth=SIGNED_IN, headers={"Sec-Fetch-Site": origin})
+
+    assert response.status_code == expected_status
