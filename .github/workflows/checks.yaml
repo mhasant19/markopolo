@@ -1,0 +1,77 @@
+# Checks every push to main. A release must need both jobs, so that a commit that fails the eval
+# is never deployed.
+#
+# The eval needs the repository variables LLM_..._BASE_URL and LLM_..._MODEL, and the secrets
+# LLM_..._API_KEY, for PRIMARY, POLICY_JUDGE_1, POLICY_JUDGE_2 and FALLBACK.
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: part_a
+
+env:
+  # The tests and the eval use the database with this name plus _test, which is the one below.
+  DATABASE_URL: postgresql+psycopg://markopolo:markopolo@localhost:5432/markopolo_fde
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services: &services
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: markopolo
+          POSTGRES_PASSWORD: markopolo
+          POSTGRES_DB: markopolo_fde_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U markopolo -d markopolo_fde_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+      - run: uv run python -m evaluation.load_test
+
+  eval:
+    needs: tests
+    # A pull request from a fork gets no secrets, so the eval could only fail there.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services: *services
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --frozen
+      - run: uv run python -m evaluation.run_eval
+        env:
+          LLM_PRIMARY_BASE_URL: ${{ vars.LLM_PRIMARY_BASE_URL }}
+          LLM_PRIMARY_MODEL: ${{ vars.LLM_PRIMARY_MODEL }}
+          LLM_PRIMARY_API_KEY: ${{ secrets.LLM_PRIMARY_API_KEY }}
+          LLM_POLICY_JUDGE_1_BASE_URL: ${{ vars.LLM_POLICY_JUDGE_1_BASE_URL }}
+          LLM_POLICY_JUDGE_1_MODEL: ${{ vars.LLM_POLICY_JUDGE_1_MODEL }}
+          LLM_POLICY_JUDGE_1_API_KEY: ${{ secrets.LLM_POLICY_JUDGE_1_API_KEY }}
+          LLM_POLICY_JUDGE_2_BASE_URL: ${{ vars.LLM_POLICY_JUDGE_2_BASE_URL }}
+          LLM_POLICY_JUDGE_2_MODEL: ${{ vars.LLM_POLICY_JUDGE_2_MODEL }}
+          LLM_POLICY_JUDGE_2_API_KEY: ${{ secrets.LLM_POLICY_JUDGE_2_API_KEY }}
+          LLM_FALLBACK_BASE_URL: ${{ vars.LLM_FALLBACK_BASE_URL }}
+          LLM_FALLBACK_MODEL: ${{ vars.LLM_FALLBACK_MODEL }}
+          LLM_FALLBACK_API_KEY: ${{ secrets.LLM_FALLBACK_API_KEY }}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: eval-report
+          path: part_a/evaluation/reports/eval.md
