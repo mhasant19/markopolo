@@ -54,3 +54,7 @@ def build_model_reply(text: str | None, cost: float | None = 0.0001) -> httpx.Re
 
 def build_judge_reply(verdict: str, quote: str) -> httpx.Response:
     return build_model_reply(json.dumps({"verdict": verdict, "quote": quote}))
+
+
+def build_intent_reply(**values: Any) -> httpx.Response:
+    return build_model_reply(json.dumps({"language": "english", "intent": "other"} | values))

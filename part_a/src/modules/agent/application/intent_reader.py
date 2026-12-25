@@ -29,7 +29,8 @@ class IntentReading:
     reader_name: str
     # None when no prompt was used.
     prompt_version: str | None
-    # Every model call for this message together. None when no provider reported a cost.
+    # Over all model calls for this message. None when any call did not report its cost,
+    # because a partial sum would look like the real cost.
     cost_usd: Decimal | None
     latency_ms: int
     # The intent did not come from a model, because none gave a usable answer.
