@@ -156,6 +156,23 @@ whether it allows an action, and code combines the two answers:
 - A page on another website cannot approve a refund with a saved password. The admin
   endpoints refuse a change that a browser says came from another site.
 
+## Reading a message
+
+A model reads each message and names what the customer wants. It only proposes. Code compares the
+order with the customer's own orders, and code decides what happens.
+
+- When the primary model is unavailable, the fallback model is asked. When both are, simple
+  keyword rules answer. They only know order questions, and everything else goes to a human, so
+  no order changes and no money moves without a model.
+- A model whose reply cannot be used is asked once more. After a second unusable reply the
+  message goes to a human, and the next model is not asked.
+- The model sees the policy, the customer's own orders and their last few messages. It never
+  sees the status or total of an order whose data is wrong.
+- A sentence about an order is a fixed template. The model writes only answers about the policy.
+  Such an answer is not sent when it holds another order id or phone number, or a duration that
+  the policy does not state.
+- Raise `PROMPT_VERSION` when the prompt changes. It is recorded with every message.
+
 ## Migrations
 
 The `migrate` service brings every tenant that exists to the latest migration, then exits.
