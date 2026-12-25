@@ -150,6 +150,9 @@ whether it allows an action, and code combines the two answers:
   timeout safe, so there is no separate recovery.
 - After 8 attempts the provider is asked one last time. If it holds no refund, a human takes over.
 - `GET /admin/{tenant}/refunds/unfinished` lists everything that is not yet paid or rejected.
+- `uv run python -m evaluation.kill_test` proves the crash safety. It runs the real app and the
+  payment mock on the test database, kills the app 20 times while it pays, and fails when an order
+  was refunded twice. It needs only PostgreSQL and takes about a minute.
 - A page on another website cannot approve a refund with a saved password. The admin
   endpoints refuse a change that a browser says came from another site.
 
