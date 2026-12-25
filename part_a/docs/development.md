@@ -114,6 +114,15 @@ whether it allows an action, and code combines the two answers:
   logged with the model name and the reason.
 - An error that the provider sends with status 200 also counts as unavailable. OpenRouter does
   this when a model breaks after the request was accepted.
+- A brand changes its policy without a redeploy. `effective_from` must name its time zone:
+
+  ```sh
+  curl -u "Your Name:$ADMIN_PASSWORD" http://localhost:8000/admin/bytekart/policies \
+    -H "Content-Type: application/json" \
+    -d '{"effective_from": "2027-01-01T00:00:00+06:00", "body": "# ByteKart - Customer Policy"}'
+  ```
+
+  `GET` on the same address lists every version with its text.
 - When one judge is unavailable, the fallback model answers in its place. It is not asked when
   both are unavailable, or when the other judge's answer was unusable. Those go to a human.
 - The version used for a message is the one in force when the message was sent.
