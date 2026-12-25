@@ -3,10 +3,12 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from src.bootstrap import orm_models  # noqa: F401
+from src.bootstrap.policy_judges import create_policy_judges
 from src.config.settings import Settings
 from src.modules.audit.presentation.audit_router import audit_router
 from src.shared.infrastructure.logging.application_logger import (
@@ -30,6 +32,13 @@ def create_application(settings: Settings) -> FastAPI:
 
     app.state.settings = settings
     app.state.database_engine = create_database_engine(settings.database_url)
+
+    # Shared by all model calls, so that connections are reused. It has no limit of its own: a
+    # call that waited for a free connection would look like a model that is unavailable.
+    app.state.model_http_client = httpx.AsyncClient(
+        limits=httpx.Limits(max_connections=None, max_keepalive_connections=20)
+    )
+    app.state.policy_judges = create_policy_judges(settings, app.state.model_http_client)
 
     app.add_middleware(LogContextMiddleware)
     register_exception_handlers(app)
@@ -56,5 +65,6 @@ async def _run_lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     yield
 
+    await app.state.model_http_client.aclose()
     await app.state.database_engine.dispose()
     application_logger.info("The application has stopped")

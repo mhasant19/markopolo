@@ -124,10 +124,10 @@ async def open_tenant_session(test_database_engine: Engine) -> AsyncIterator[Ope
 
 
 @pytest.fixture
-def application(test_database_engine: Engine) -> FastAPI:
-    """Build the web app on the test database, with none of its settings from the environment."""
+def settings(test_database_engine: Engine) -> Settings:
+    """Settings that point at the test database, with nothing taken from the environment."""
 
-    settings = Settings(
+    return Settings(
         _env_file=None,
         database_url=test_database_engine.url.render_as_string(hide_password=False),
         payments_base_url="http://localhost:9000",
@@ -146,6 +146,11 @@ def application(test_database_engine: Engine) -> FastAPI:
         llm_policy_judge_2_api_key="test-judge-2-llm-key",
         llm_fallback_api_key="test-fallback-llm-key",
     )
+
+
+@pytest.fixture
+def application(settings: Settings) -> FastAPI:
+    """Build the web app on the test database."""
 
     return create_application(settings)
 

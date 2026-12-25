@@ -54,6 +54,16 @@ class PolicyJudge(ABC):
         """Answer one question. This never raises: a failure is told by the result's status."""
 
 
+@dataclass(frozen=True, kw_only=True)
+class PolicyJudges:
+    """The judges every request shares. They are three different models."""
+
+    judge_1: PolicyJudge
+    judge_2: PolicyJudge
+    # Stands in for either of the two when it is unavailable.
+    fallback: PolicyJudge
+
+
 def find_answer_problem(verdict: str, quote: str | None, policy_text: str) -> str | None:
     """Return why a judge's answer cannot be used, or None when it can.
 
