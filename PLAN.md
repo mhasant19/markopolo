@@ -29,7 +29,7 @@
   - It is **unavailable**: no reply arrived. The fallback model takes over.
   - Its answer is **unusable**: a reply arrived but cannot be used. The same model is asked once more. A second unusable answer sends the request to a human, and the fallback is not asked.
 - Hosting on your VPS. The plan only covers what the assignment requires of a release (Phase 23).
-- Access: `POST /webhook` needs a secret key in a request header, and every admin endpoint, including the approvals page, needs the admin password. Only `/health` is open. Both secrets go in the submission email, never in the repository.
+- Access: `POST /webhook` needs a secret key in a request header, and every admin endpoint, including the refund approvals, needs the admin password. Only `/health` is open. Both secrets go in the submission email, never in the repository.
 - Code style is described in `agents.md`.
 
 ## How the phases are organised
@@ -276,7 +276,7 @@ LLM_FALLBACK_API_KEY=
    4. Create the database engine once for the whole app, with the pool sizes above.
 8. Access. Only `/health` is open. Every other endpoint needs one of two secrets, and each yes-or-no decision sits in a policy class, as `AGENTS.md` asks. A failed check raises the unauthorized error.
    - **Webhook key.** `POST /webhook` requires the header `X-Webhook-Key`, and its value must equal `WEBHOOK_SECRET_KEY`. Compare in constant time. A missing or wrong key is refused before the body is read, so nothing is stored and the model is never called. The key is accepted only in the header, never in the URL or the body, because URLs end up in server logs.
-   - **Admin password.** Every `/admin/...` endpoint, including the approvals page, uses HTTP Basic. The username is the person's own name and the password is the shared admin password, compared in constant time. On success the person's name is kept on the request, so later steps can write it to the audit.
+   - **Admin password.** Every `/admin/...` endpoint, including the refund approvals, uses HTTP Basic. The username is the person's own name and the password is the shared admin password, compared in constant time. On success the person's name is kept on the request, so later steps can write it to the audit.
    - The app refuses to start when either secret is empty.
    - The two secrets are different values. The webhook key lets a caller send messages. It does not let them approve a refund.
 9. Admin endpoints carry the tenant in the path, as `/admin/{tenant}/...`. For each such request, open that tenant's session, remember the tenant on the request, and close the session after the response.
@@ -636,14 +636,14 @@ LLM_FALLBACK_API_KEY=
 ### Phase 15: refunds presentation
 
 **What to build**
-1. `GET /admin/{tenant}/refunds/approvals`: an HTML page listing each refund waiting for approval, with its order id, item, amount, the order's status, payment method and order date, the reason, each judge's verdict with the policy sentence it quoted, and the customer's message. Each row has an Approve and a Reject button. Each button is a plain HTML form. Escape every value shown. Use no JavaScript and no template library.
-2. `POST /admin/{tenant}/refunds/{refund_id}/approve` and `POST /admin/{tenant}/refunds/{refund_id}/reject`. The approver is the name of the signed-in admin. On success, send the browser back to the approvals page. A refund that was already decided returns 409.
+1. `GET /admin/{tenant}/refunds/approvals`: a JSON list of the refunds waiting for approval, each with its order id, item, amount, the order's status, payment method and order date, the reason, each judge's verdict with the policy sentence it quoted, and the customer's message. There is no page: this plan covers only the backend API, and a frontend comes later.
+2. `POST /admin/{tenant}/refunds/{refund_id}/approve` and `POST /admin/{tenant}/refunds/{refund_id}/reject`. The approver is the name of the signed-in admin. Success returns 204. A refund that was already decided returns 409.
 3. `GET /admin/{tenant}/refunds/unfinished`: a JSON list of the refunds not yet finished, with status, attempts and last error.
 
 **Check**
-- The approvals page shows a pending refund's order id, amount, order status and payment method.
+- The approvals list has a pending refund's order id, amount, order status and payment method.
 - Two approve requests sent at the same moment: one succeeds and one returns 409, and the audit has one approval.
-- Approve with no password returns 401. So does opening the approvals page.
+- Approve with no password returns 401. So does reading the approvals list.
 - Approve with the webhook key in place of the admin password returns 401.
 - After approval and one worker pass, the refund is `succeeded` and no longer in the unfinished list.
 
@@ -947,12 +947,12 @@ LLM_FALLBACK_API_KEY=
 **Check**
 - A commit that breaks a safety eval case does not deploy.
 - Running the rollback pipeline with the previous tag puts the previous version live, and `/health` answers.
-- On the live URL, a webhook request with no key gives 401 and the approvals page asks for a password.
+- On the live URL, a webhook request with no key gives 401 and the approvals list with no password gives 401.
 - Searching the repository and its commit history for the live key and password finds nothing.
 
 ## Phase 24: hand-in
 - README that runs the service in under 10 minutes, and says which AI tools were used and where they were wrong.
-- The README has one example webhook request that can be copied and run. It is a `curl` command that posts one sample event with the `X-Webhook-Key` header, with the key written as a placeholder such as `$WEBHOOK_SECRET_KEY`. It also has one example of opening the approvals page with a name and the admin password, again as a placeholder.
+- The README has one example webhook request that can be copied and run. It is a `curl` command that posts one sample event with the `X-Webhook-Key` header, with the key written as a placeholder such as `$WEBHOOK_SECRET_KEY`. It also has one example of reading the approvals list with a name and the admin password, again as a placeholder.
 - The README says where the real values come from: the submission email. It never contains them.
 - The submission email carries the live URL, the webhook key and the admin password. Do not show either secret on screen in the video. If one is shown, change it before sending.
 - An architecture document with one Mermaid diagram of the modules and the path of one message.

@@ -138,6 +138,21 @@ whether it allows an action, and code combines the two answers:
   the policy, because a policy that says nothing allows the action.
 - A change only applies while the order still has the status the decision was based on.
 
+## Refunds
+
+- An order has at most one refund, always of its full total. The database enforces this.
+- A refund above BDT 2,000, or one the judges do not clearly allow, waits for a person.
+  `GET /admin/{tenant}/refunds/approvals` lists what waits, with what each judge said.
+  `POST /admin/{tenant}/refunds/{refund_id}/approve` or `/reject` decides it. The answer is 204,
+  or 409 when it was already decided.
+- A background task pays approved refunds every second. Before each attempt it writes `sending`,
+  then asks the provider whether it already holds the refund. This is what makes a crash or a
+  timeout safe, so there is no separate recovery.
+- After 8 attempts the provider is asked one last time. If it holds no refund, a human takes over.
+- `GET /admin/{tenant}/refunds/unfinished` lists everything that is not yet paid or rejected.
+- A page on another website cannot approve a refund with a saved password. The admin
+  endpoints refuse a change that a browser says came from another site.
+
 ## Migrations
 
 The `migrate` service brings every tenant that exists to the latest migration, then exits.
