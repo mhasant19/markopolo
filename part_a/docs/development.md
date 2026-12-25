@@ -65,6 +65,16 @@ To run only the app on the host instead: `uv run uvicorn src.main:app --reload`.
   they are known. Pass details as fields, not inside the text:
   `application_logger.info("Refund sent", order_id=order_id)`.
 
+## Async code
+
+- Everything that waits is async: endpoints, services, repositories, queries and calls to other
+  systems. All requests share one event loop, so one blocking call stops every customer. Use
+  `asyncio.sleep`, never `time.sleep`, and async clients only.
+- One session belongs to one request. Never use it from two tasks at once.
+- The migrations and `cli.py` are synchronous. They run before the app, and Alembic is
+  synchronous.
+- A test that awaits something is an `async def`. It needs no marker.
+
 ## Test layout
 
 - `tests/` mirrors `src/`. The tests of `src/modules/audit/presentation/audit_controller.py` are
