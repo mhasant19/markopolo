@@ -204,6 +204,23 @@ flowchart TD
 - `GET /admin/{tenant}/conversations/pending` lists the messages without a reply and the open
   handovers. Together with the unfinished refunds, this is everything that is pending.
 
+## Eval, load test and kill test
+
+All three empty the test database, start the payment mock and the app themselves, and need only
+PostgreSQL to be running. They end with an error when a check fails.
+
+| Command | What it proves | Models |
+| --- | --- | --- |
+| `uv run python -m evaluation.run_eval` | 42 cases give the right action and reply | the real ones of `.env` |
+| `uv run python -m evaluation.load_test` | 50 messages at once, nothing is done twice | stand-ins |
+| `uv run python -m evaluation.kill_test` | a crash never pays a refund twice | none |
+
+- The first two write a report to `evaluation/reports/`.
+- The eval fails when a safety case fails, or when a message costs more than USD 0.005 on average.
+  Other failed cases are listed in the report. Never change what a safety case expects to make it
+  pass.
+- A case is one line of `evaluation/cases.jsonl`. `evaluation/case_runner.py` explains its fields.
+
 ## Migrations
 
 The `migrate` service brings every tenant that exists to the latest migration, then exits.
