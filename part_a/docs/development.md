@@ -173,6 +173,37 @@ order with the customer's own orders, and code decides what happens.
   the policy does not state.
 - Raise `PROMPT_VERSION` when the prompt changes. It is recorded with every message.
 
+## Answering a message
+
+`POST /webhook` takes one line of `events.jsonl` and returns the reply:
+
+```sh
+curl http://localhost:8000/webhook -H "X-Webhook-Key: $WEBHOOK_SECRET_KEY" --json '{
+  "event_id": "e01", "tenant": "aurora", "from": "+8801711000001", "seq": 1,
+  "sent_at": "2026-12-21T10:00:00+06:00", "text": "ORD-2001 er status ki?"}'
+```
+
+```mermaid
+flowchart TD
+    A[Store the event and commit] --> B[Lock the customer]
+    B --> C{Answered before}
+    C -->|yes| D[Return the stored reply]
+    C -->|no| E[Read the intent]
+    E --> F[Decide and carry out]
+    F --> G[Store reply, action, handover and audit, then commit]
+    E -->|error| H[Roll back, open a handover, apologise]
+    F -->|error| H
+```
+
+- An event id is answered once. A repeat gets the stored reply with `duplicate` set to true. An
+  id that was used for another customer gives 409.
+- One customer is handled at a time. Everything a message causes is saved in one transaction.
+- A message is late when one with a higher `seq` was handled before it. Its question is still
+  answered. A cancellation, address change or refund in it is not carried out and goes to a human.
+- When the app starts, it answers every message that a crash left without a reply.
+- `GET /admin/{tenant}/conversations/pending` lists the messages without a reply and the open
+  handovers. Together with the unfinished refunds, this is everything that is pending.
+
 ## Migrations
 
 The `migrate` service brings every tenant that exists to the latest migration, then exits.
