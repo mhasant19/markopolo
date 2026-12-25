@@ -9,9 +9,11 @@ from fastapi import FastAPI
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from src.bootstrap import orm_models  # noqa: F401
+from src.bootstrap.intent_reader import create_intent_reader
 from src.bootstrap.policy_judges import create_policy_judges
 from src.config.settings import Settings
 from src.modules.audit.presentation.audit_router import audit_router
+from src.modules.conversations.presentation.webhook_router import webhook_router
 from src.modules.policies.application.policy_check_service import PolicyCheckService
 from src.modules.policies.presentation.policies_router import policies_router
 from src.modules.refunds.infrastructure.payment_client import PaymentClient
@@ -44,6 +46,7 @@ def create_application(settings: Settings) -> FastAPI:
     app.state.model_http_client = httpx.AsyncClient(
         limits=httpx.Limits(max_connections=None, max_keepalive_connections=20)
     )
+    app.state.intent_reader = create_intent_reader(settings, app.state.model_http_client)
     app.state.policy_check_service = PolicyCheckService(
         create_policy_judges(settings, app.state.model_http_client)
     )
@@ -56,6 +59,7 @@ def create_application(settings: Settings) -> FastAPI:
     app.add_middleware(LogContextMiddleware)
     register_exception_handlers(app)
     app.include_router(health_router)
+    app.include_router(webhook_router)
     app.include_router(audit_router)
     app.include_router(policies_router)
     app.include_router(refunds_router)
