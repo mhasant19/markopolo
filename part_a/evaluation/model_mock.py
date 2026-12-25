@@ -18,6 +18,14 @@ _ANSWER_SECONDS = 1.0
 class ModelMock(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+
+        # How the eval makes a model unavailable.
+        if self.headers["Authorization"] == "Bearer wrong-key":
+            self.send_response(401)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
         system_message, user_message = (message["content"] for message in request["messages"])
         is_judge = system_message.startswith("You check one action")
         answer = {"verdict": "not_covered", "quote": ""} if is_judge else _read(user_message)
