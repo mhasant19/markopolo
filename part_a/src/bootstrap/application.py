@@ -13,6 +13,9 @@ from src.bootstrap.intent_reader import create_intent_reader
 from src.bootstrap.policy_judges import create_policy_judges
 from src.config.settings import Settings
 from src.modules.audit.presentation.audit_router import audit_router
+from src.modules.conversations.infrastructure.unfinished_messages import (
+    answer_unfinished_messages,
+)
 from src.modules.conversations.presentation.webhook_router import webhook_router
 from src.modules.policies.application.policy_check_service import PolicyCheckService
 from src.modules.policies.presentation.policies_router import policies_router
@@ -81,16 +84,28 @@ class LogContextMiddleware:
 @asynccontextmanager
 async def _run_lifespan(app: FastAPI) -> AsyncIterator[None]:
     refund_worker = RefundWorker(app.state.database_engine, app.state.payment_provider)
-    refund_worker_task = asyncio.create_task(refund_worker.run_forever())
+    background_tasks = [
+        asyncio.create_task(refund_worker.run_forever()),
+        # Not awaited here, so that new messages do not wait for the old ones.
+        asyncio.create_task(
+            answer_unfinished_messages(
+                app.state.database_engine,
+                app.state.intent_reader,
+                app.state.policy_check_service,
+            )
+        ),
+    ]
     application_logger.info("The application has started")
 
     yield
 
-    # A refund caught in the middle stays `sending`, and is settled after the next start.
-    refund_worker_task.cancel()
+    # A refund caught in the middle stays `sending`, and a message stays `received`. Both are
+    # finished after the next start.
+    for background_task in background_tasks:
+        background_task.cancel()
 
-    with suppress(asyncio.CancelledError):
-        await refund_worker_task
+        with suppress(asyncio.CancelledError):
+            await background_task
 
     await app.state.payment_http_client.aclose()
     await app.state.model_http_client.aclose()
