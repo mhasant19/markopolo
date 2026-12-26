@@ -58,6 +58,28 @@ To try every endpoint without `curl`, open the folder `part_a/api/bruno` as a co
 
 The live service has its own key and password. They are in the submission email, not here.
 
+### In the browser
+
+A small web app in `part_a/web/` can do all of this by clicking. It needs
+[Node.js](https://nodejs.org/en/download) and [pnpm](https://pnpm.io/installation), and the API
+must be running:
+
+```sh
+cd part_a/web
+pnpm install
+pnpm dev        # then open http://localhost:5173
+```
+
+| Log in as | With | To |
+| --- | --- | --- |
+| User | The webhook key | Write to a brand as a customer |
+| Brand admin | A name and the admin password | See and decide everything about one brand |
+| Superuser | All of them | Do both, for every brand |
+
+There are no accounts yet. A role only decides which pages are shown: the API has one admin
+password, which works for every brand. The secrets stay in the memory of the page. For an API at
+another address, start it with `API_URL=http://... pnpm dev`.
+
 ## Proof
 
 | Command, in `part_a/api/` | What it checks |
