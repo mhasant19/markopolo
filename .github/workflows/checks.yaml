@@ -1,8 +1,7 @@
-# Checks every push to main. A release must need both jobs, so that a commit that fails the eval
-# is never deployed.
+# Checks every push to main: lint, format, the tests and the load test.
 #
-# The eval needs the repository variables LLM_..._BASE_URL and LLM_..._MODEL, and the secrets
-# LLM_..._API_KEY, for PRIMARY, POLICY_JUDGE_1, POLICY_JUDGE_2 and FALLBACK.
+# The eval with the real models is not run here, because every run costs money. Run it by hand
+# before a release: uv run python -m evaluation.run_eval
 name: checks
 
 on:
