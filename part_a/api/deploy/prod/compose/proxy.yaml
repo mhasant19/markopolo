@@ -1,0 +1,21 @@
+# The only container that the internet can reach. It gets its own HTTPS certificate for
+# SITE_ADDRESS and passes every request on to the app.
+services:
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in .env to the domain of the service}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ../caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Keeps the certificate, so a restart does not ask for a new one.
+      - caddy_data:/data
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
