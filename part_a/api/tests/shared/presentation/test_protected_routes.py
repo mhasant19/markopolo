@@ -6,7 +6,12 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 from src.shared.presentation.protected_routes import AdminRoute, WebhookRoute
-from tests.conftest import SIGNED_IN, TEST_ADMIN_PASSWORD, TEST_WEBHOOK_KEY
+from tests.conftest import (
+    SIGNED_IN,
+    TEST_ADMIN_PASSWORD,
+    TEST_AURORA_ADMIN_PASSWORD,
+    TEST_WEBHOOK_KEY,
+)
 
 webhook_router = APIRouter(route_class=WebhookRoute)
 admin_router = APIRouter(route_class=AdminRoute)
@@ -29,6 +34,11 @@ async def get_signed_in_person(request: Request) -> dict[str, str]:
 @admin_router.post("/test-admin")
 async def change_something() -> None:
     pass
+
+
+@admin_router.get("/test-admin/{tenant}")
+async def get_brand_data(tenant: str) -> dict[str, str]:
+    return {"tenant": tenant}
 
 
 @pytest.fixture(autouse=True)
@@ -83,6 +93,22 @@ def test_admin_refuses_a_caller_who_is_not_signed_in(
 
 def test_admin_request_knows_its_person(client: TestClient) -> None:
     assert client.get("/test-admin", auth=SIGNED_IN).json() == {"user": "Rahim"}
+
+
+@pytest.mark.parametrize(
+    ("password", "tenant", "expected_status"),
+    [
+        (TEST_AURORA_ADMIN_PASSWORD, "aurora", 200),
+        (TEST_AURORA_ADMIN_PASSWORD, "bytekart", 401),
+        (TEST_ADMIN_PASSWORD, "bytekart", 200),
+    ],
+)
+def test_brand_admin_cannot_read_another_brand(
+    client: TestClient, password: str, tenant: str, expected_status: int
+) -> None:
+    response = client.get(f"/test-admin/{tenant}", auth=("Rahim", password))
+
+    assert response.status_code == expected_status
 
 
 @pytest.mark.parametrize(

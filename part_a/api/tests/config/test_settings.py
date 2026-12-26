@@ -55,6 +55,25 @@ def test_one_secret_cannot_serve_both_purposes(monkeypatch: pytest.MonkeyPatch) 
     assert "the-fallback-llm-key" not in str(raised.value)
 
 
+def test_brand_passwords_are_read_as_json(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BRAND_ADMIN_PASSWORDS", '{"aurora": "the-aurora-password"}')
+
+    passwords = Settings(_env_file=None).brand_admin_passwords
+
+    assert passwords["aurora"].get_secret_value() == "the-aurora-password"
+
+
+@pytest.mark.parametrize("same_as", ["ADMIN_PASSWORD", "WEBHOOK_SECRET_KEY"])
+def test_brand_password_cannot_open_anything_else(
+    monkeypatch: pytest.MonkeyPatch, same_as: str
+) -> None:
+    passwords = f'{{"aurora": "{COMPLETE_ENVIRONMENT[same_as]}"}}'
+    monkeypatch.setenv("BRAND_ADMIN_PASSWORDS", passwords)
+
+    with pytest.raises(ValidationError, match="must be different"):
+        Settings(_env_file=None)
+
+
 @pytest.mark.parametrize(
     ("name", "same_as"),
     [
