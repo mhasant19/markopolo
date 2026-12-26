@@ -11,7 +11,7 @@ from sqlalchemy import URL
 
 PROJECT_FOLDER = Path(__file__).parent.parent
 MODEL_MOCK = PROJECT_FOLDER / "evaluation" / "model_mock.py"
-PAYMENT_MOCK = PROJECT_FOLDER.parent / "task" / "data" / "mock_payments.py"
+PAYMENT_MOCK = PROJECT_FOLDER.parents[1] / "task" / "data" / "mock_payments.py"
 
 # Not the usual ports, so a running dev stack is never hit by accident.
 MOCK_PORT, MODEL_MOCK_PORT, APP_PORT = 19000, 19001, 18000

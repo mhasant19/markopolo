@@ -12,10 +12,10 @@ brand's policy, before a change that the policy covers is made.
 
 You need [Docker](https://docs.docker.com/get-docker/),
 [uv](https://docs.astral.sh/uv/getting-started/installation/) and API keys for the models. Every
-command runs in `part_a/`.
+command runs in `part_a/api/`.
 
 ```sh
-cd part_a
+cd part_a/api
 cp .env.local.example .env      # then fill in the empty values
 uv sync
 docker compose -f docker-compose.dev.yaml up -d --wait postgres
@@ -43,7 +43,7 @@ List the refunds that wait for approval, with your own name and the admin passwo
 curl -u "Rahim:$ADMIN_PASSWORD" http://localhost:8000/admin/aurora/refunds/approvals
 ```
 
-To try every endpoint without `curl`, open the folder `part_a/bruno` as a collection in
+To try every endpoint without `curl`, open the folder `part_a/api/bruno` as a collection in
 [Bruno](https://www.usebruno.com/downloads). Its overview says how to set the key and the password.
 
 | Endpoint | What it does |
@@ -60,21 +60,21 @@ The live service has its own key and password. They are in the submission email,
 
 ## Proof
 
-| Command, in `part_a/` | What it checks |
+| Command, in `part_a/api/` | What it checks |
 | --- | --- |
 | `uv run pytest` | Rules, database, endpoints |
 | `uv run python -m evaluation.run_eval` | 42 cases with the real models: pass rate, latency and cost |
 | `uv run python -m evaluation.load_test` | 50 messages at once, and two approvers at once |
 | `uv run python -m evaluation.kill_test` | 20 kills while refunds are paid, none paid twice |
 
-Every eval keeps its own report in [reports/eval](part_a/evaluation/reports/eval), with the models it
-used and how each did.
+Every eval keeps its own report in [reports/eval](part_a/api/evaluation/reports/eval), with the
+models it used and how each did.
 
-The last load test is in [load_test.md](part_a/evaluation/reports/load_test.md). Its models are
-stand-ins, so its latency is that of the service and not of a real model.
+The last load test is in [load_test.md](part_a/api/evaluation/reports/load_test.md). Its models
+are stand-ins, so its latency is that of the service and not of a real model.
 
 ## Read more
 
-- [How it is built](part_a/docs/architecture.md)
-- [How to work on it](part_a/docs/development.md)
+- [How it is built](part_a/api/docs/architecture.md)
+- [How to work on it](part_a/api/docs/development.md)
 - [What the client's data looks like](data_analysis.md)

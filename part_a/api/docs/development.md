@@ -1,6 +1,6 @@
 # Development
 
-Run every command from `part_a/`. You need `uv` and Docker.
+Run every command from `part_a/api/`. You need `uv` and Docker.
 
 ## First run
 

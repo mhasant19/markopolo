@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-_EVENTS_FILE = Path(__file__).parents[3] / "task" / "data" / "events.jsonl"
+_EVENTS_FILE = Path(__file__).parents[4] / "task" / "data" / "events.jsonl"
 
 SAMPLE_EVENTS: list[dict[str, Any]] = [
     json.loads(line)

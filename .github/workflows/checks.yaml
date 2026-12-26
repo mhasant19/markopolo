@@ -15,7 +15,7 @@ permissions:
 
 defaults:
   run:
-    working-directory: part_a
+    working-directory: part_a/api
 
 env:
   # The tests and the eval use the database with this name plus _test, which is the one below.
@@ -74,4 +74,4 @@ jobs:
         if: always()
         with:
           name: eval-report
-          path: part_a/evaluation/reports/eval/
+          path: part_a/api/evaluation/reports/eval/

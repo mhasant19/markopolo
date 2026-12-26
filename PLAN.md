@@ -35,7 +35,7 @@
 ## How the phases are organised
 
 ### Layout
-- All code lives in `part_a/`.
+- All code of the API lives in `part_a/api/`. Paths in this plan start there.
 - Code is split into six modules: `audit`, `policies`, `orders`, `refunds`, `agent`, `conversations`.
 - One phase builds one layer of one module. `audit` is small enough to be one phase for all its layers.
 - The layers, from the inside out:

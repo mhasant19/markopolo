@@ -11,7 +11,7 @@ services:
     image: python:3.13-slim
     command: ["python3", "/srv/mock_payments.py"]
     volumes:
-      - ../../../../task/data/mock_payments.py:/srv/mock_payments.py:ro
+      - ../../../../../task/data/mock_payments.py:/srv/mock_payments.py:ro
     ports:
       # Published on this machine only. The mock has no authentication, so it must never
       # be reachable from the network.
