@@ -1,0 +1,8 @@
+# Production entrypoint. Each service is defined in its own file under deploy/prod/compose.
+# docs/deployment.md explains the first start, a release and a rollback.
+#
+#   docker compose -f docker-compose.prod.yaml up -d --build --wait
+name: markopolo_fde
+
+include:
+  - deploy/prod/compose/postgres.yaml
