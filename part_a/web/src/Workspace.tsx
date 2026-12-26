@@ -1,6 +1,7 @@
 import { type ComponentType, useState } from "react";
 
 import type { Api } from "./api.ts";
+import { PendingWorkPage } from "./conversations/PendingWorkPage.tsx";
 import { MessagesPage, type SentMessage } from "./messages/MessagesPage.tsx";
 import { ApprovalsPage } from "./refunds/ApprovalsPage.tsx";
 import { UnfinishedRefundsPage } from "./refunds/UnfinishedRefundsPage.tsx";
@@ -11,6 +12,7 @@ const MESSAGES = "Messages";
 const ADMIN_PAGES: Record<string, ComponentType<{ api: Api }>> = {
   Approvals: ApprovalsPage,
   "Unfinished refunds": UnfinishedRefundsPage,
+  "Open work": PendingWorkPage,
 };
 
 interface WorkspaceProps {
