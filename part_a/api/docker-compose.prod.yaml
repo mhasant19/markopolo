@@ -9,3 +9,4 @@ include:
   - deploy/prod/compose/payments.yaml
   - deploy/prod/compose/app.yaml
   - deploy/prod/compose/proxy.yaml
+  - deploy/prod/compose/setup.yaml

@@ -1,0 +1,29 @@
+# Creates the client's three brands and loads their policies and orders. Run it by hand, once:
+#
+#   docker compose -f docker-compose.prod.yaml run --rm setup
+#
+# Running it again changes nothing: brands, policy versions and orders that exist are kept.
+# The data files are not in the app image, so this mounts the repository instead.
+services:
+  setup:
+    profiles: [setup]
+    image: ghcr.io/astral-sh/uv:python3.13-bookworm-slim
+    working_dir: /repository/part_a/api
+    command:
+      - sh
+      - -c
+      - >-
+        uv run --frozen --no-dev cli.py create-tenant aurora bytekart greenleaf &&
+        uv run --frozen --no-dev python -m scripts.process_policies &&
+        uv run --frozen --no-dev python -m scripts.process_orders
+    env_file: ../../../.env
+    environment:
+      # Kept out of the mounted folder, which is read-only.
+      UV_PROJECT_ENVIRONMENT: /opt/venv
+      UV_LINK_MODE: copy
+    volumes:
+      - ../../../../..:/repository:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
