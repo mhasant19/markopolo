@@ -12,6 +12,24 @@ This doc outlines what I found in the given datasets and what decision i took be
   - ORD-1010 at ByteKart is dated `31/11/2026`, which is not a real date. The date is stored empty.
 - If an entry appears twice, identical in every field. It is inserted once. An order id is unique inside a tenant schema.
 
+### What the cleaning did to `orders.csv`
+`uv run python -m scripts.process_orders` prints these numbers on every run, and a test checks them.
+
+| What | Rows |
+| --- | --- |
+| Rows in the export | 185 |
+| Fixed: exact copies dropped | 1 |
+| Fixed: phones rewritten as `+8801XXXXXXXXX` | 134 |
+| Fixed: dates rewritten as year-month-day | 107 |
+| Fixed: payments rewritten in small letters | 122 |
+| Rejected | 0 |
+| Not decided: status or total cannot be trusted | 27 |
+| Not decided: no real date | 1 |
+| Orders stored | 184 |
+
+- Nothing is rejected. A value the script does not understand stops the whole load, so no row is left out without someone noticing.
+- "Not decided" rows are stored. The 27 are the 26 orders without a status and ORD-1005. Any request about one of them goes to a human.
+
 ### Policies
 - Each policy version is one row: the markdown text and the effective date. The text is the only form a policy is kept in, so a brand updates its policy by sending new text.
 - Aurora becomes two versions. Version 1 is the base text, effective 2026-03-01. Version 2 is the base text with the 2026-11-15 notice applied, effective 2026-11-15.
