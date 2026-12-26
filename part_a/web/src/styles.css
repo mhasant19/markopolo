@@ -113,6 +113,14 @@ details .stack {
   overflow-wrap: anywhere;
 }
 
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
 .actions {
   display: flex;
   gap: 0.5rem;
