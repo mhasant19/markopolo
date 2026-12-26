@@ -95,6 +95,10 @@ nav button[aria-current] {
   justify-self: start;
 }
 
+details .stack {
+  margin-top: 1rem;
+}
+
 .cards {
   display: grid;
   gap: 1rem;
