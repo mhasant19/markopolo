@@ -55,6 +55,7 @@ To try every endpoint without `curl`, open the folder `part_a/api/bruno` as a co
 | `POST /admin/{tenant}/refunds/{refund_id}/approve` or `/reject` | Decides about one refund |
 | `GET /admin/{tenant}/refunds/unfinished` | Refunds not yet paid or rejected |
 | `GET /admin/{tenant}/conversations/pending` | Messages without a reply, and open handovers |
+| `POST /admin/{tenant}/conversations/handovers/{handover_id}/close` | Closes a handover a person has dealt with |
 | `GET` and `POST /admin/{tenant}/policies` | Lists the policy versions, or adds one with a start date |
 | `GET /admin/{tenant}/audit?order_id=` or `?event_id=` | Who or what decided, when, and from which inputs |
 

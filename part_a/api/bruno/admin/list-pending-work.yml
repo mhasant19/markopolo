@@ -7,3 +7,14 @@ http:
   method: GET
   url: "{{baseUrl}}/admin/{{tenant}}/conversations/pending"
   auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        // An empty list clears the ID, so an earlier handover is never closed by mistake.
+        const handovers = res.body?.open_handovers ?? [];
+        bru.setVar("handoverId", handovers.length ? handovers[0].id : "");
+
+docs: |-
+  Remembers the first open handover as `handoverId`, which "Close the first handover" uses.

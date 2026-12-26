@@ -1,0 +1,13 @@
+info:
+  name: Close the first handover
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/admin/{{tenant}}/conversations/handovers/{{handoverId}}/close"
+  auth: inherit
+
+docs: |-
+  Send "Unanswered messages and handovers" first. This closes the first handover in its list.
+  To close another one, put its ID in the URL.

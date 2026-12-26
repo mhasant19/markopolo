@@ -1,7 +1,7 @@
 info:
   name: Audit of the last message
   type: http
-  seq: 9
+  seq: 10
 
 http:
   method: GET

@@ -215,6 +215,9 @@ flowchart TD
 - When the app starts, it answers every message that a crash left without a reply.
 - `GET /admin/{tenant}/conversations/pending` lists the messages without a reply and the open
   handovers. Together with the unfinished refunds, this is everything that is pending.
+- `POST /admin/{tenant}/conversations/handovers/{handover_id}/close` takes a handover off that
+  list once a person has dealt with it. The audit keeps who closed it. An unknown id gives 404,
+  and a handover that is already closed gives 409. A closed handover cannot be opened again.
 
 ## Eval, load test and kill test
 
