@@ -1,6 +1,8 @@
 import { type Dispatch, type FormEvent, type SetStateAction, useState } from "react";
 
 import { type Api, describeError } from "../api.ts";
+import { toWords } from "../shared/format.ts";
+import { RawJson } from "../shared/RawJson.tsx";
 
 interface CustomerMessage {
   event_id: string;
@@ -13,6 +15,10 @@ interface CustomerMessage {
 
 interface WebhookReply {
   reply: string;
+  action: { type: string; outcome: string; order_id: string | null } | null;
+  handover: boolean;
+  duplicate: boolean;
+  degraded: boolean;
 }
 
 export interface SentMessage {
@@ -114,10 +120,41 @@ export function MessagesPage({ api, tenant, sentMessages, onChange }: MessagesPa
               {sent.message.from} to {sent.message.tenant}
             </p>
             <blockquote>{sent.message.text}</blockquote>
-            <p className="reply">{sent.error ?? sent.reply?.reply ?? "Waiting for the reply..."}</p>
+            <Answer sent={sent} />
+            {(sent.reply || sent.error) && (
+              <button type="button" onClick={() => send(sent.message)}>
+                Send the same message again
+              </button>
+            )}
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+function Answer({ sent: { reply, error } }: { sent: SentMessage }) {
+  if (error) {
+    return <p className="error">{error}</p>;
+  }
+
+  if (!reply) {
+    return <p className="hint">Waiting for the reply...</p>;
+  }
+
+  const facts = [
+    reply.action && `${toWords(reply.action.type)}: ${toWords(reply.action.outcome)}`,
+    reply.action?.order_id,
+    reply.handover && "a person takes over",
+    reply.duplicate && "answered before, nothing was done again",
+    reply.degraded && "read without a language model",
+  ].filter(Boolean);
+
+  return (
+    <>
+      <p className="reply">{reply.reply}</p>
+      {facts.length > 0 && <p className="hint">{facts.join(" · ")}</p>}
+      <RawJson title="Whole answer" value={reply} />
     </>
   );
 }
