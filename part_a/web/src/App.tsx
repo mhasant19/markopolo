@@ -1,14 +1,28 @@
 import { useState } from "react";
 
-import { ROLE_NAMES, type Session } from "./session.ts";
+import type { Session } from "./session.ts";
 import { SignIn } from "./SignIn.tsx";
+import { Workspace } from "./Workspace.tsx";
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
+  const [previousSession, setPreviousSession] = useState<Session | null>(null);
 
-  if (!session) {
-    return <SignIn previous={null} onSignIn={setSession} />;
+  function logOut() {
+    // The secrets are dropped. The rest saves typing at the next log in.
+    setPreviousSession(session && { ...session, adminPassword: "", webhookKey: "" });
+    setSession(null);
   }
 
-  return <p>{ROLE_NAMES[session.role]}</p>;
+  if (!session) {
+    return <SignIn previous={previousSession} onSignIn={setSession} />;
+  }
+
+  return (
+    <Workspace
+      session={session}
+      onChangeTenant={(tenant) => setSession({ ...session, tenant })}
+      onLogOut={logOut}
+    />
+  );
 }
