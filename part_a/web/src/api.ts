@@ -10,7 +10,8 @@ export interface Api {
   admin<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T>;
 }
 
-export function createApi(session: Session): Api {
+/** `onSecretRejected` is told the API's own words whenever it refuses a secret. */
+export function createApi(session: Session, onSecretRejected: (message: string) => void): Api {
   async function request<T>(
     method: string,
     path: string,
@@ -37,7 +38,13 @@ export function createApi(session: Session): Api {
       return (text ? JSON.parse(text) : undefined) as T;
     }
 
-    throw new Error(readErrorMessage(text));
+    const message = readErrorMessage(text);
+
+    if (response.status === 401) {
+      onSecretRejected(message);
+    }
+
+    throw new Error(message);
   }
 
   return {

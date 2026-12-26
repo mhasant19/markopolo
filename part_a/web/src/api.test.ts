@@ -28,7 +28,7 @@ function answerWith(status: number, body: string | null) {
 
 test("each endpoint gets its own secret only", async () => {
   const requests = answerWith(200, "[]");
-  const api = createApi(SESSION);
+  const api = createApi(SESSION, assert.fail);
 
   await api.sendMessage({ text: "hello" });
   await api.admin("GET", "policies");
@@ -45,8 +45,19 @@ test("each endpoint gets its own secret only", async () => {
   );
 });
 
-test("a failure is told in the words of the API", async () => {
-  const api = createApi(SESSION);
+test("a refused secret is reported in the API's own words", async () => {
+  answerWith(401, '{"error":"unauthorized","message":"The key is wrong"}');
+  const reported: string[] = [];
+
+  await assert.rejects(
+    createApi(SESSION, (message) => reported.push(message)).sendMessage({}),
+    /The key is wrong/,
+  );
+  assert.deepEqual(reported, ["The key is wrong"]);
+});
+
+test("other failures are not blamed on the secret", async () => {
+  const api = createApi(SESSION, assert.fail);
 
   answerWith(409, '{"error":"conflict","message":"This refund was already decided"}');
   await assert.rejects(api.admin("POST", "refunds/1/approve"), /already decided/);
@@ -62,5 +73,5 @@ test("a failure is told in the words of the API", async () => {
 test("an answer without a body is no error", async () => {
   answerWith(204, null);
 
-  assert.equal(await createApi(SESSION).admin("POST", "refunds/1/approve"), undefined);
+  assert.equal(await createApi(SESSION, assert.fail).admin("POST", "refunds/1/approve"), undefined);
 });

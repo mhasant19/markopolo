@@ -183,3 +183,16 @@ pre {
   white-space: pre-wrap;
   font-size: 0.875rem;
 }
+
+dialog {
+  max-width: 28rem;
+  padding: 1.5rem;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
