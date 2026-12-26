@@ -1,0 +1,35 @@
+/* Every colour is given for the light and the dark mode of the system. */
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1d2320, #e6ebe8);
+  --muted: light-dark(#59645e, #a2ada7);
+  --page: light-dark(#f4f6f5, #141816);
+  --surface: light-dark(#ffffff, #1d2320);
+  --border: light-dark(#87918b, #6d7872);
+  --line: light-dark(#d8dedb, #343c38);
+  --accent: light-dark(#0b6b4b, #6fd3ab);
+  --on-accent: light-dark(#ffffff, #0c1f17);
+  --error: light-dark(#a8261c, #ff9d92);
+  --radius: 0.25rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+main {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0 1rem 2rem;
+}
