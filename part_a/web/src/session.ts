@@ -21,3 +21,11 @@ export interface Session {
   adminPassword: string;
   webhookKey: string;
 }
+
+export function canSendMessages(role: Role): boolean {
+  return role !== "brand_admin";
+}
+
+export function canUseAdmin(role: Role): boolean {
+  return role !== "user";
+}
