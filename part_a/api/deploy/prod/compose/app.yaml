@@ -1,0 +1,28 @@
+# The web app, built from the Dockerfile. It applies the migrations before it starts, and it
+# also runs the refund worker, so there must be exactly one of it.
+services:
+  app:
+    build:
+      context: ../../..
+    # RELEASE names the image, so that the image of an earlier release stays on the server
+    # for a rollback.
+    image: markopolo_fde:${RELEASE:-latest}
+    env_file: ../../../.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      payments:
+        condition: service_started
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/health", timeout=3)
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    # The app writes no files.
+    read_only: true
+    init: true
+    restart: unless-stopped

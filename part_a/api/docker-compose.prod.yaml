@@ -7,3 +7,4 @@ name: markopolo_fde
 include:
   - deploy/prod/compose/postgres.yaml
   - deploy/prod/compose/payments.yaml
+  - deploy/prod/compose/app.yaml
