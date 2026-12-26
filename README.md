@@ -102,4 +102,5 @@ are stand-ins, so its latency is that of the service and not of a real model.
 
 - [How it is built](part_a/api/docs/architecture.md)
 - [How to work on it](part_a/api/docs/development.md)
+- [How to deploy it](part_a/api/docs/deployment.md)
 - [What the client's data looks like](data_analysis.md)
