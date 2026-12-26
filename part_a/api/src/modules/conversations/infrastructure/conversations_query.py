@@ -1,6 +1,7 @@
 """Reads from the events, conversations, actions and handovers tables."""
 
 from collections.abc import Sequence
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -78,6 +79,9 @@ class ConversationsQuery:
         )
 
         return (await self._session.scalars(statement)).all()
+
+    async def find_handover(self, handover_id: UUID) -> Handover | None:
+        return await self._session.scalar(select(Handover).where(Handover.id == handover_id))
 
     async def find_open_handovers(self) -> Sequence[Handover]:
         """Return everything a person still has to look at, the oldest first."""

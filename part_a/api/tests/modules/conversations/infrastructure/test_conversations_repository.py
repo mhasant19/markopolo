@@ -105,3 +105,18 @@ async def test_action_and_handover_are_stored(open_tenant_session: OpenTenantSes
     handover = await session.scalar(select(Handover))
     assert (action.type, action.outcome, action.arguments) == ("cancellation", "executed", {})
     assert (handover.reason, handover.status) == ("late", "open")
+
+
+async def test_handover_is_closed_once(open_tenant_session: OpenTenantSession) -> None:
+    session = await open_tenant_session("aurora")
+    handover = Handover(event_id="e01", phone=PHONE, reason="late")
+    session.add(handover)
+    await session.flush()
+    conversations_repository = ConversationsRepository(session)
+
+    first = await conversations_repository.close_handover(handover.id, NOW)
+    second = await conversations_repository.close_handover(handover.id, NOW)
+
+    await session.refresh(handover)
+    assert (first, second) == (True, False)
+    assert (handover.status, handover.closed_at) == ("closed", NOW)

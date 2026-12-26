@@ -2,12 +2,13 @@
 
 from datetime import datetime
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.conversations.domain.conversation_words import EventStatus
+from src.modules.conversations.domain.conversation_words import EventStatus, HandoverStatus
 from src.modules.conversations.infrastructure.conversations_models import (
     Action,
     Conversation,
@@ -67,3 +68,14 @@ class ConversationsRepository:
 
     async def insert_handover(self, **values: Any) -> None:
         await self._session.execute(insert(Handover).values(**values))
+
+    async def close_handover(self, handover_id: UUID, now: datetime) -> bool:
+        """Mark the handover as dealt with. Return False when it was not open."""
+
+        statement = (
+            update(Handover)
+            .where(Handover.id == handover_id, Handover.status == HandoverStatus.OPEN)
+            .values(status=HandoverStatus.CLOSED, closed_at=now)
+        )
+
+        return (await self._session.execute(statement)).rowcount == 1

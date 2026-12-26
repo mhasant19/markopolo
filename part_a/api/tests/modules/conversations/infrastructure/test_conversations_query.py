@@ -1,6 +1,7 @@
 """Checks that each read returns the right rows in the right order."""
 
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 from src.modules.conversations.infrastructure.conversations_models import (
     Action,
@@ -117,3 +118,14 @@ async def test_what_is_still_pending(open_tenant_session: OpenTenantSession) -> 
 
     assert [event.event_id for event in events] == ["older", "newer"]
     assert [handover.event_id for handover in handovers] == ["open"]
+
+
+async def test_handover_is_found_by_its_id(open_tenant_session: OpenTenantSession) -> None:
+    session = await open_tenant_session("aurora")
+    handover = Handover(event_id="e1", phone=PHONE, reason="asked for a human")
+    session.add(handover)
+    await session.flush()
+    conversations_query = ConversationsQuery(session)
+
+    assert (await conversations_query.find_handover(handover.id)).event_id == "e1"
+    assert await conversations_query.find_handover(uuid4()) is None
