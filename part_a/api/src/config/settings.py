@@ -49,8 +49,11 @@ class Settings(DatabaseSettings):
 
     # Lets a caller send customer messages.
     webhook_secret_key: RequiredSecret
-    # Lets a person use the admin endpoints, which includes approving refunds.
+    # Lets a person use the admin endpoints of every brand, which includes approving refunds.
     admin_password: RequiredSecret
+    # Lets a person use the admin endpoints of one brand only. A JSON object from the name of
+    # the brand to its password. A brand that is not named has no password of its own.
+    brand_admin_passwords: dict[str, RequiredSecret] = {}
     # The same value several times when the models come from one provider.
     llm_primary_api_key: RequiredSecret
     llm_policy_judge_1_api_key: RequiredSecret
@@ -59,10 +62,20 @@ class Settings(DatabaseSettings):
 
     @model_validator(mode="after")
     def _access_secrets_must_differ(self) -> Self:
-        """With one shared value, whoever sends messages could also approve refunds."""
+        """With one shared value, whoever sends messages could also approve refunds, and one
+        brand could read the data of another."""
 
-        if self.webhook_secret_key == self.admin_password:
-            raise ValueError("WEBHOOK_SECRET_KEY and ADMIN_PASSWORD must be different values")
+        access_secrets = [
+            self.webhook_secret_key,
+            self.admin_password,
+            *self.brand_admin_passwords.values(),
+        ]
+
+        if len({secret.get_secret_value() for secret in access_secrets}) < len(access_secrets):
+            raise ValueError(
+                "WEBHOOK_SECRET_KEY, ADMIN_PASSWORD and each password in BRAND_ADMIN_PASSWORDS "
+                "must be different values"
+            )
 
         return self
 

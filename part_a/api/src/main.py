@@ -10,6 +10,7 @@ configure_logging(
     secret_values=[
         settings.webhook_secret_key.get_secret_value(),
         settings.admin_password.get_secret_value(),
+        *(password.get_secret_value() for password in settings.brand_admin_passwords.values()),
         settings.llm_primary_api_key.get_secret_value(),
         settings.llm_policy_judge_1_api_key.get_secret_value(),
         settings.llm_policy_judge_2_api_key.get_secret_value(),

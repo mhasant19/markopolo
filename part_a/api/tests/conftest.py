@@ -32,6 +32,7 @@ AddTenant = Callable[[str], None]
 # Throwaway values. They only have to differ from each other.
 TEST_WEBHOOK_KEY = "test-webhook-key"
 TEST_ADMIN_PASSWORD = "test-admin-password"
+TEST_AURORA_ADMIN_PASSWORD = "test-aurora-admin-password"
 
 # The name and password of a person who may use the admin endpoints.
 SIGNED_IN = ("Rahim", TEST_ADMIN_PASSWORD)
@@ -139,6 +140,7 @@ def settings(test_database_engine: Engine) -> Settings:
         llm_fallback_model="test/fallback",
         webhook_secret_key=TEST_WEBHOOK_KEY,
         admin_password=TEST_ADMIN_PASSWORD,
+        brand_admin_passwords={"aurora": TEST_AURORA_ADMIN_PASSWORD},
         llm_primary_api_key="test-primary-llm-key",
         llm_policy_judge_1_api_key="test-judge-1-llm-key",
         llm_policy_judge_2_api_key="test-judge-2-llm-key",

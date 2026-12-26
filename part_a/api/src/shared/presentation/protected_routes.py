@@ -40,7 +40,9 @@ class WebhookRoute(APIRoute):
 
 
 class AdminRoute(APIRoute):
-    """A route that needs a person's name and the admin password, sent as HTTP Basic.
+    """A route that needs a person's name and an admin password, sent as HTTP Basic.
+
+    The password of one brand is only accepted on a path that names that brand as `{tenant}`.
 
     The person's name is kept on `request.state.user`, so it can be written to the audit.
     """
@@ -49,10 +51,14 @@ class AdminRoute(APIRoute):
         handle_allowed_request = super().get_route_handler()
 
         async def handle_request(request: Request) -> Response:
-            policy = AdminAccessPolicy(request.app.state.settings.admin_password)
+            settings = request.app.state.settings
+            policy = AdminAccessPolicy(settings.admin_password, settings.brand_admin_passwords)
             credentials = await _read_basic_credentials(request)
+            tenant = request.path_params.get("tenant", "")
 
-            if credentials is None or not policy.allows(credentials.username, credentials.password):
+            if credentials is None or not policy.allows(
+                credentials.username, credentials.password, tenant
+            ):
                 raise AdminSignInRequiredError("Sign in with your name and the admin password")
 
             if _comes_from_another_site(request):
