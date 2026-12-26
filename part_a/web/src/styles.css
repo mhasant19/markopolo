@@ -28,6 +28,11 @@ h1 {
   font-size: 1.5rem;
 }
 
+h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
 main {
   max-width: 64rem;
   margin: 0 auto;
@@ -67,6 +72,20 @@ main {
 
 .stack > button {
   justify-self: start;
+}
+
+.cards {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A long order or event number must not make the page wider than the screen. */
+.cards > li {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 label {
@@ -142,5 +161,25 @@ button {
 .hint {
   margin: 0.25rem 0;
   color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.error {
+  color: var(--error);
+}
+
+.reply {
+  white-space: pre-line;
+}
+
+blockquote {
+  margin: 0.5rem 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--line);
+}
+
+pre {
+  overflow-x: auto;
+  white-space: pre-wrap;
   font-size: 0.875rem;
 }
