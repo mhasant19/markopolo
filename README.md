@@ -20,12 +20,14 @@ cp .env.local.example .env      # then fill in the empty values
 uv sync
 docker compose -f docker-compose.dev.yaml up -d --wait postgres
 uv run cli.py create-tenant aurora bytekart greenleaf
+uv run python -m scripts.process_policies
+uv run python -m scripts.process_orders
 docker compose -f docker-compose.dev.yaml up -d
 curl http://localhost:8000/health
 ```
 
-`create-tenant` builds empty tables. The orders and policies of the brands must be in the database
-before messages about them can be answered.
+`create-tenant` builds empty tables, and the two scripts fill them with the client's policies and
+orders. What they clean, and why, is in [data_analysis.md](data_analysis.md).
 
 ## Use it
 

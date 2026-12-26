@@ -63,7 +63,7 @@
 - **What to build**: what the code must do, in order.
 - **Check**: the tests to write. The phase is done only when they pass.
 - Do the phases in order. Do not start a phase until the one before it passes its check.
-- The `orders` and `policies` tables are already filled when the service runs. Nothing in this plan fills them.
+- The `orders` and `policies` tables are already filled when the service runs. The two scripts in `scripts/` fill them. They are not part of this plan.
 - Tests, the eval, the load test and the kill test use fixtures, described below. They run only against the test database, never the app database.
 
 ### Test fixtures

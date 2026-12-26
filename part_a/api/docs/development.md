@@ -13,6 +13,17 @@ uv run cli.py create-tenant aurora bytekart greenleaf
 
 The last command creates one schema per brand and builds its tables.
 
+## The client's data
+
+```sh
+uv run python -m scripts.process_policies
+uv run python -m scripts.process_orders
+```
+
+They clean the files in `task/data` and store them in the database of `.env`. Both can be run
+again: they add only what is missing, and never change what is stored. An order that a customer
+cancelled stays cancelled. On data they do not understand they stop before anything is stored.
+
 ## Running the app
 
 Fill in the empty values in `.env` first. The app refuses to start while one is empty, or when
