@@ -1,0 +1,17 @@
+# The client's payment provider mock, which stands in for the real provider here too.
+#
+# The assignment forbids changing mock_payments.py, so the original file is mounted read-only.
+# The mock has no authentication. It has no published port, so only the app can reach it.
+#
+# It keeps its refunds in memory. Restarting this container makes it forget what it has paid.
+services:
+  payments:
+    image: python:3.13-slim
+    command: ["python3", "/srv/mock_payments.py"]
+    volumes:
+      - ../../../../../task/data/mock_payments.py:/srv/mock_payments.py:ro
+    user: "65534:65534"
+    read_only: true
+    # Forwards the stop signal, so that a stop does not wait ten seconds.
+    init: true
+    restart: unless-stopped
