@@ -3,6 +3,7 @@
 from typing import Any
 
 from sqlalchemy import update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.orders.domain.order_words import OrderStatus
@@ -10,13 +11,20 @@ from src.modules.orders.infrastructure.orders_models import Order
 
 
 class OrdersRepository:
-    """Changes one order at a time, and only when it is still as the caller last saw it.
+    """Adds orders, and changes one only when it is still as the caller last saw it.
 
-    Each method returns whether a row changed. False means that the order changed in between.
+    Each change returns whether a row changed. False means that the order changed in between.
     """
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
+
+    async def insert_missing(self, orders: list[dict[str, Any]]) -> int:
+        """Add the orders whose id is not stored yet, and return how many those are."""
+
+        statement = insert(Order).values(orders).on_conflict_do_nothing().returning(Order.order_id)
+
+        return len((await self._session.scalars(statement)).all())
 
     async def mark_cancelled(self, order_id: str, phone: str, seen_status: str) -> bool:
         return await self._update(order_id, phone, seen_status, status=OrderStatus.CANCELLED)

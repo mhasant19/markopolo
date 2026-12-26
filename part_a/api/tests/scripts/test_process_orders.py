@@ -3,8 +3,13 @@
 from datetime import date
 
 import pytest
+from sqlalchemy import Engine, func, select
 
-from scripts.process_orders import ORDERS_FILE, read_orders
+from scripts.process_orders import ORDERS_FILE, read_orders, store_orders
+from src.config.settings import Settings
+from src.modules.orders.infrastructure.orders_models import Order
+from src.shared.domain.errors import UnknownTenantError
+from tests.conftest import OpenTenantSession
 
 CSV_LINES = ORDERS_FILE.read_text(encoding="utf-8").splitlines()
 HEADER = CSV_LINES[0]
@@ -57,3 +62,27 @@ def test_real_export_is_cleaned() -> None:
 def test_data_that_is_not_understood_is_refused(rows: list[str]) -> None:
     with pytest.raises(ValueError):
         read_orders([HEADER, *rows])
+
+
+async def test_second_run_adds_nothing_and_changes_nothing(
+    settings: Settings, open_tenant_session: OpenTenantSession
+) -> None:
+    orders_by_tenant = read_orders(CSV_LINES)
+
+    first_counts = await store_orders(settings.database_url, orders_by_tenant)
+    session = await open_tenant_session("aurora")
+    (await session.get(Order, "ORD-1001")).status = "cancelled"
+    await session.commit()
+    second_counts = await store_orders(settings.database_url, orders_by_tenant)
+
+    assert first_counts == {"aurora": 62, "bytekart": 61, "greenleaf": 61}
+    assert second_counts == {"aurora": 0, "bytekart": 0, "greenleaf": 0}
+
+    later_session = await open_tenant_session("aurora")
+    assert await later_session.scalar(select(func.count()).select_from(Order)) == 62
+    assert (await later_session.get(Order, "ORD-1001")).status == "cancelled"
+
+
+async def test_unknown_brand_is_refused(settings: Settings, test_database_engine: Engine) -> None:
+    with pytest.raises(UnknownTenantError):
+        await store_orders(settings.database_url, {"nobrand": [{"order_id": "ORD-1"}]})
