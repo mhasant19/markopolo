@@ -2,12 +2,32 @@ opencollection: 1.0.0
 
 info:
   name: markopolo_fde
+config:
+  proxy:
+    inherit: true
+    config:
+      protocol: http
+      hostname: ""
+      port: ""
+      auth:
+        username: ""
+        password: ""
+      bypassProxy: ""
 
-docs: |-
-  Every endpoint of the app, for trying them by hand.
+request:
+  variables:
+    - name: baseUrl
+      value: http://localhost:8000
 
-  1. Start the app and create the brands, as the README describes.
-  2. Choose the environment `local`. Set its secrets `WEBHOOK_SECRET_KEY` and `ADMIN_PASSWORD`
-     to the values in `part_a/api/.env`. Bruno keeps them on this machine, outside these files.
-  3. Send the requests one by one. Do not run the whole collection: it also approves a refund
-     and adds a policy version.
+docs:
+  content: |-
+    Every endpoint of the app, for trying them by hand.
+
+    1. Start the app and create the brands, as the README describes.
+    2. Choose the environment `local`. Set its secrets `WEBHOOK_SECRET_KEY` and `ADMIN_PASSWORD`
+       to the values in `part_a/api/.env`. Bruno keeps them on this machine, outside these files.
+    3. Send the requests one by one. Do not run the whole collection: it also approves a refund
+       and adds a policy version.
+  type: text/markdown
+bundled: false
+extensions: {}
