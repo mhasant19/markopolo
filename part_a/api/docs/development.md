@@ -63,7 +63,8 @@ To run only the app on the host instead: `uv run uvicorn src.main:app --reload`.
 - Only `/health` is open. The generated API documentation pages are switched off.
 - `POST /webhook` needs the header `X-Webhook-Key`.
 - Every `/admin/{tenant}/...` endpoint needs HTTP Basic: your own name, in Latin letters, as the
-  username, and the shared admin password.
+  username, and an admin password. `ADMIN_PASSWORD` opens every brand. The password a brand has
+  in `BRAND_ADMIN_PASSWORDS` opens that brand only, and gets a 401 on any other.
 - A router gets its check from its route class, `WebhookRoute` or `AdminRoute`. The check runs
   before the body is read. A test fails when an endpoint has neither.
 

@@ -75,11 +75,12 @@ pnpm dev        # then open http://localhost:5173
 | Log in as | With | To |
 | --- | --- | --- |
 | User | The webhook key | Write to a brand as a customer |
-| Brand admin | A name and the admin password | See and decide everything about one brand |
+| Brand admin | A name and the admin password of the brand | See and decide everything about one brand |
 | Superuser | All of them | Do both, for every brand |
 
-There are no accounts yet. A role only decides which pages are shown: the API has one admin
-password, which works for every brand. The secrets stay in the memory of the page. For an API at
+There are no accounts yet. `ADMIN_PASSWORD` opens every brand. A password in
+`BRAND_ADMIN_PASSWORDS` opens the admin endpoints of its own brand only, so the admins of one
+brand cannot see the data of another. The secrets stay in the memory of the page. For an API at
 another address, start it with `API_URL=http://... pnpm dev`.
 
 ## Proof
