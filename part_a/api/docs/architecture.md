@@ -46,6 +46,7 @@ Every module also writes to `audit`, in the same transaction as the change it de
 | One judge | The fallback model stands in |
 | Both judges | The request goes to a human |
 | Anything else while a message is handled | Nothing it changed is kept, a human takes over, and the customer is told |
+| The database, or anything before a message is stored | The webhook answers 503 with a reply that asks the customer to send the message again |
 | The app dies | At the next start it answers the open messages and continues the open refunds |
 | The payment provider | The refund is tried again with growing pauses, and after 8 attempts goes to a human |
 

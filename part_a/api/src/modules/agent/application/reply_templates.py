@@ -36,6 +36,8 @@ class TemplateName(StrEnum):
     LATE_MESSAGE = "late_message"
     OTHER_HELP = "other_help"
     SOMETHING_WENT_WRONG = "something_went_wrong"
+    # The message may not be stored, so no team member can be promised.
+    SEND_AGAIN = "send_again"
 
 
 # The blanks are: order_id, item, status, amount (in BDT) and orders (the list of orders).
@@ -89,6 +91,9 @@ _ENGLISH = {
     ),
     TemplateName.SOMETHING_WENT_WRONG: (
         "Something went wrong on our side. A team member will reply to you."
+    ),
+    TemplateName.SEND_AGAIN: (
+        "We could not answer your message right now. Please send it again in a few minutes."
     ),
 }
 
@@ -144,6 +149,9 @@ _BANGLISH = {
     TemplateName.SOMETHING_WENT_WRONG: (
         "Amader dike ekta somossa hoyeche. Amader team er ekjon apnake reply debe."
     ),
+    TemplateName.SEND_AGAIN: (
+        "Ei muhurte amra apnar message er uttor dite parini. Kichukkhon por abar pathan."
+    ),
 }
 
 _BANGLA = {
@@ -190,6 +198,7 @@ _BANGLA = {
     TemplateName.SOMETHING_WENT_WRONG: (
         "আমাদের দিকে একটি সমস্যা হয়েছে। আমাদের টিমের একজন আপনাকে উত্তর দেবেন।"
     ),
+    TemplateName.SEND_AGAIN: ("এই মুহূর্তে আমরা আপনার মেসেজের উত্তর দিতে পারিনি। কিছুক্ষণ পর আবার পাঠান।"),
 }
 
 _TEMPLATES = {
