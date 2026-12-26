@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 from sqlalchemy import Engine, func, select
 
-from scripts.process_orders import ORDERS_FILE, read_orders, store_orders
+from scripts.process_orders import ORDERS_FILE, count_cleaning, read_orders, store_orders
 from src.config.settings import Settings
 from src.modules.orders.infrastructure.orders_models import Order
 from src.shared.domain.errors import UnknownTenantError
@@ -45,6 +45,21 @@ def test_real_export_is_cleaned() -> None:
         "order_date": date(2026, 12, 7),
         "status": "placed",
         "payment": "card",
+    }
+
+
+def test_real_export_is_reported() -> None:
+    assert count_cleaning(CSV_LINES) == {
+        "rows in the export": 185,
+        "fixed: exact copies dropped": 1,
+        "fixed: phones rewritten as +8801XXXXXXXXX": 134,
+        "fixed: dates rewritten as year-month-day": 107,
+        "fixed: payments rewritten in small letters": 122,
+        "rejected": 0,
+        # 26 orders without a status, and ORD-1005 with its negative total.
+        "not decided: status or total cannot be trusted": 27,
+        "not decided: no real date": 1,
+        "orders stored": 184,
     }
 
 

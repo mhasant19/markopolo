@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from src.config.settings import DatabaseSettings
+from src.modules.orders.domain.order_rules import is_untrusted_order
 from src.modules.orders.domain.order_words import OrderStatus, PaymentMethod
 from src.modules.orders.infrastructure.orders_repository import OrdersRepository
 from src.shared.domain.phone_numbers import normalise_phone_number
@@ -48,6 +49,40 @@ def read_orders(csv_lines: list[str]) -> dict[str, list[dict[str, Any]]]:
         orders_by_tenant[tenant].append(_clean(row))
 
     return dict(orders_by_tenant)
+
+
+def count_cleaning(csv_lines: list[str]) -> dict[str, int]:
+    """Count what the cleaning fixed, and what it could not decide and leaves to a human.
+
+    No row is rejected. A value that is not understood stops the whole load instead, so
+    nothing is ever left out without someone noticing.
+    """
+
+    rows = list(csv.DictReader(csv_lines))
+    unique_rows = {(row["tenant"], row["order_id"]): row for row in rows}.values()
+    cleaned_rows = [(row, _clean(row)) for row in unique_rows]
+    orders = [order for _, order in cleaned_rows]
+
+    return {
+        "rows in the export": len(rows),
+        "fixed: exact copies dropped": len(rows) - len(unique_rows),
+        "fixed: phones rewritten as +8801XXXXXXXXX": sum(
+            order["phone"] != row["phone"] for row, order in cleaned_rows
+        ),
+        "fixed: dates rewritten as year-month-day": sum(
+            order["order_date"] is not None and str(order["order_date"]) != row["order_date"]
+            for row, order in cleaned_rows
+        ),
+        "fixed: payments rewritten in small letters": sum(
+            order["payment"] != row["payment"] for row, order in cleaned_rows
+        ),
+        "rejected": 0,
+        "not decided: status or total cannot be trusted": sum(
+            is_untrusted_order(order["status"], order["total_bdt"]) for order in orders
+        ),
+        "not decided: no real date": sum(order["order_date"] is None for order in orders),
+        "orders stored": len(orders),
+    }
 
 
 async def store_orders(
@@ -96,7 +131,12 @@ def _read_date(text: str) -> date | None:
 
 
 def main() -> None:
-    orders_by_tenant = read_orders(ORDERS_FILE.read_text(encoding="utf-8").splitlines())
+    csv_lines = ORDERS_FILE.read_text(encoding="utf-8").splitlines()
+    orders_by_tenant = read_orders(csv_lines)
+
+    for what, count in count_cleaning(csv_lines).items():
+        print(f"{what}: {count}")
+
     added_counts = asyncio.run(store_orders(DatabaseSettings().database_url, orders_by_tenant))
 
     for tenant, orders in orders_by_tenant.items():
