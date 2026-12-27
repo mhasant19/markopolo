@@ -129,3 +129,75 @@ async def test_handover_is_found_by_its_id(open_tenant_session: OpenTenantSessio
 
     assert (await conversations_query.find_handover(handover.id)).event_id == "e1"
     assert await conversations_query.find_handover(uuid4()) is None
+
+
+async def test_messages_of_the_period_are_summarised(
+    open_tenant_session: OpenTenantSession,
+) -> None:
+    session = await open_tenant_session("aurora")
+    session.add_all(
+        [
+            build_event(
+                event_id="fast",
+                status="done",
+                reply={"degraded": False},
+                received_at=NOW,
+                finished_at=NOW + timedelta(seconds=1),
+            ),
+            build_event(
+                event_id="slow",
+                status="done",
+                reply={"degraded": True},
+                received_at=NOW,
+                finished_at=NOW + timedelta(seconds=5),
+            ),
+            build_event(event_id="without a reply", received_at=NOW),
+            build_event(
+                event_id="before the period",
+                status="done",
+                reply={"degraded": True},
+                received_at=NOW - timedelta(hours=2),
+                finished_at=NOW,
+            ),
+        ]
+    )
+    await session.flush()
+
+    summary = await ConversationsQuery(session).summarise_messages(NOW - timedelta(hours=1))
+
+    assert summary._asdict() == {
+        "message_count": 3,
+        "degraded_message_count": 1,
+        "average_wait_ms": 3000,
+        # Between the two waits, 1000 and 5000.
+        "p95_wait_ms": 4800,
+    }
+
+
+async def test_failed_and_stuck_messages_are_counted(
+    open_tenant_session: OpenTenantSession,
+) -> None:
+    session = await open_tenant_session("aurora")
+    failure = "the message failed with KeyError"
+    session.add_all(
+        [
+            Handover(event_id="failed", phone=PHONE, reason=failure, created_at=NOW),
+            Handover(event_id="asked", phone=PHONE, reason="asked for a human", created_at=NOW),
+            Handover(
+                event_id="failed before the period",
+                phone=PHONE,
+                reason=failure,
+                created_at=NOW - timedelta(hours=2),
+            ),
+            build_event(event_id="stuck", received_at=NOW - timedelta(minutes=10)),
+            build_event(event_id="just arrived", received_at=NOW),
+            build_event(
+                event_id="answered", status="done", received_at=NOW - timedelta(minutes=10)
+            ),
+        ]
+    )
+    await session.flush()
+    conversations_query = ConversationsQuery(session)
+
+    assert await conversations_query.count_failed_messages(NOW - timedelta(hours=1)) == 1
+    assert await conversations_query.count_stuck_messages(NOW - timedelta(minutes=5)) == 1

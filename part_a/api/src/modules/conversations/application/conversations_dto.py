@@ -78,3 +78,18 @@ class HandoverDTO(BaseModel):
 class PendingWorkDTO(BaseModel):
     unfinished_events: list[UnfinishedEventDTO]
     open_handovers: list[HandoverDTO]
+
+
+class MessageFiguresDTO(BaseModel):
+    """How the messages of a period were handled."""
+
+    message_count: int
+    # An error stopped the message. The customer got an apology and a person took over.
+    failed_message_count: int
+    # No model could say what the customer wants. The failed messages are among these.
+    degraded_message_count: int
+    # Without a reply for longer than MESSAGE_STUCK_AFTER_SECONDS, whenever they arrived.
+    stuck_message_count: int
+    # From the arrival of a message to its reply. None when the period has no reply.
+    average_wait_ms: int | None
+    p95_wait_ms: int | None

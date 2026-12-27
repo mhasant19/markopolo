@@ -1,13 +1,19 @@
 """Reads from the events, conversations, actions and handovers tables."""
 
 from collections.abc import Sequence
+from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import Integer, Row, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.conversations.domain.conversation_rules import STATE_CHANGING_ACTIONS
-from src.modules.conversations.domain.conversation_words import EventStatus, HandoverStatus
+from src.modules.conversations.domain.conversation_words import (
+    FAILED_MESSAGE_REASON_PREFIX,
+    EventStatus,
+    HandoverStatus,
+)
 from src.modules.conversations.infrastructure.conversations_models import (
     Action,
     Conversation,
@@ -93,3 +99,47 @@ class ConversationsQuery:
         )
 
         return (await self._session.scalars(statement)).all()
+
+    async def summarise_messages(self, since: datetime) -> Row[Any]:
+        """Return how many messages arrived from `since` until now, and how long they waited.
+
+        The wait runs from the arrival of a message to its reply, so it is what the customer
+        saw. A message without a reply yet has no wait.
+        """
+
+        wait_ms = func.extract("epoch", Event.finished_at - Event.received_at) * 1000
+        statement = select(
+            func.count().label("message_count"),
+            func.count()
+            .filter(Event.reply["degraded"].as_boolean())
+            .label("degraded_message_count"),
+            cast(func.avg(wait_ms), Integer).label("average_wait_ms"),
+            cast(func.percentile_cont(0.95).within_group(wait_ms), Integer).label("p95_wait_ms"),
+        ).where(Event.received_at >= since)
+
+        return (await self._session.execute(statement)).one()
+
+    async def count_failed_messages(self, since: datetime) -> int:
+        """Return how many messages an error stopped from `since` until now."""
+
+        statement = (
+            select(func.count())
+            .select_from(Handover)
+            .where(
+                Handover.created_at >= since,
+                Handover.reason.startswith(FAILED_MESSAGE_REASON_PREFIX),
+            )
+        )
+
+        return await self._session.scalar(statement) or 0
+
+    async def count_stuck_messages(self, received_before: datetime) -> int:
+        """Return how many messages that arrived before the given time still have no reply."""
+
+        statement = (
+            select(func.count())
+            .select_from(Event)
+            .where(Event.status == EventStatus.RECEIVED, Event.received_at < received_before)
+        )
+
+        return await self._session.scalar(statement) or 0

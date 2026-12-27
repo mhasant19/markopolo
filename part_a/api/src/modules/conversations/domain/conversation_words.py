@@ -38,3 +38,8 @@ class ActionOutcome(StrEnum):
 class HandoverStatus(StrEnum):
     OPEN = "open"
     CLOSED = "closed"
+
+
+# How the reason of a handover starts when an error stopped the message. The dashboard counts
+# the failed messages by it.
+FAILED_MESSAGE_REASON_PREFIX = "the message failed with"

@@ -32,6 +32,8 @@ ADDRESS_MAX_CHARACTERS = 300
 # The dashboard shows the last so many hours.
 DASHBOARD_DEFAULT_PERIOD_HOURS = 24
 DASHBOARD_MAX_PERIOD_HOURS = 24 * 30
+# A message is answered within a minute at worst. One without a reply for this long is stuck.
+MESSAGE_STUCK_AFTER_SECONDS = 300
 
 # Database connections. A request beyond the 60 connections waits for one.
 DATABASE_POOL_SIZE = 20

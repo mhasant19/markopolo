@@ -27,7 +27,10 @@ from src.modules.conversations.application.message_decision_service import (
     MessageDecisionService,
 )
 from src.modules.conversations.domain.conversation_rules import find_next_seq
-from src.modules.conversations.domain.conversation_words import EventStatus
+from src.modules.conversations.domain.conversation_words import (
+    FAILED_MESSAGE_REASON_PREFIX,
+    EventStatus,
+)
 from src.modules.conversations.infrastructure.conversations_models import Event
 from src.modules.conversations.infrastructure.conversations_query import ConversationsQuery
 from src.modules.conversations.infrastructure.conversations_repository import (
@@ -242,7 +245,9 @@ class MessageService:
 
         language = detect_language(event.text)
         await self._conversations_repository.insert_handover(
-            event_id=event_id, phone=phone, reason=f"the message failed with {error_name}"
+            event_id=event_id,
+            phone=phone,
+            reason=f"{FAILED_MESSAGE_REASON_PREFIX} {error_name}",
         )
 
         return await self._finish(
