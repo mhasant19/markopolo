@@ -3,6 +3,22 @@
 One FastAPI process, one PostgreSQL database, and calls to language models and to the payment
 provider. The same process pays approved refunds in the background.
 
+The web app is a single page that calls the same endpoints as everyone else, and decides nothing
+itself. It keeps the secrets in memory only. The browser never calls the API directly: a proxy
+passes `/api/...` on to it, because the API refuses admin changes that come from another website.
+
+```mermaid
+flowchart LR
+    B[Browser] --> X[Proxy]
+    X --> S[Web app files]
+    X --> A[API]
+    A --> D[(PostgreSQL)]
+    A --> M[Model providers]
+    A --> Y[Payment provider]
+```
+
+In production the proxy is Caddy. In development the Vite server is both the proxy and the web app.
+
 ## Modules and the path of one message
 
 ```mermaid

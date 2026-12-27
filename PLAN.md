@@ -35,7 +35,7 @@
 ## How the phases are organised
 
 ### Layout
-- All code of the API lives in `part_a/api/`. Paths in this plan start there. The web app that tests it by hand is in `part_a/web/` and is not part of this plan.
+- All code of the API lives in `part_a/api/`. Paths in this plan start there. The web app that tests it by hand is in `part_a/web/` and is not part of this plan. The Docker files of both are in `part_a/deploy/`.
 - Code is split into six modules: `audit`, `policies`, `orders`, `refunds`, `agent`, `conversations`.
 - One phase builds one layer of one module. `audit` is small enough to be one phase for all its layers.
 - The layers, from the inside out:
@@ -636,7 +636,7 @@ LLM_FALLBACK_API_KEY=
 ### Phase 15: refunds presentation
 
 **What to build**
-1. `GET /admin/{tenant}/refunds/approvals`: a JSON list of the refunds waiting for approval, each with its order id, item, amount, the order's status, payment method and order date, the reason, each judge's verdict with the policy sentence it quoted, and the customer's message. There is no page: this plan covers only the backend API, and a frontend comes later.
+1. `GET /admin/{tenant}/refunds/approvals`: a JSON list of the refunds waiting for approval, each with its order id, item, amount, the order's status, payment method and order date, the reason, each judge's verdict with the policy sentence it quoted, and the customer's message. There is no page: this plan covers only the backend API. The web app shows this list.
 2. `POST /admin/{tenant}/refunds/{refund_id}/approve` and `POST /admin/{tenant}/refunds/{refund_id}/reject`. The approver is the name of the signed-in admin. Success returns 204. A refund that was already decided returns 409.
 3. `GET /admin/{tenant}/refunds/unfinished`: a JSON list of the refunds not yet finished, with status, attempts and last error.
 
@@ -930,9 +930,9 @@ LLM_FALLBACK_API_KEY=
 ## Phase 23: release
 
 **What to build**
-1. A `Dockerfile` on a slim Python 3.13 image. Dependencies are installed with `uv` into a virtual environment under `/opt`, not in the app folder. On start it applies the database migrations and then starts the web server.
-2. `docker-compose.prod.yaml`, with the rest of the deployment files under `deploy/`. It runs the app, PostgreSQL with a named volume, the payment mock, and Caddy for HTTPS. Only Caddy publishes ports, 80 and 443. PostgreSQL and the payment mock are reachable only inside the compose network.
-3. The two compose files, the `deploy/` folder and the `Dockerfile` are the infrastructure as code.
+1. `api.Dockerfile` on a slim Python 3.13 image. Dependencies are installed with `uv` into a virtual environment under `/opt`, not in the app folder. On start it applies the database migrations and then starts the web server.
+2. `docker-compose.prod.yaml`, with the rest of the deployment files in the same folder, `part_a/deploy/`. It runs the app, the web app, PostgreSQL with a named volume, the payment mock, and Caddy for HTTPS. Only Caddy publishes ports, 80 and 443. PostgreSQL and the payment mock are reachable only inside the compose network.
+3. The files in `part_a/deploy/` are the infrastructure as code.
 4. A CI pipeline that runs on every push to `main`:
    1. Start PostgreSQL and the payment mock. The database is empty, and that is fine, because the tests and the eval insert their own fixtures. The webhook key and admin password here are throwaway test values.
    2. Run the linter and the tests.

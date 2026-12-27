@@ -1,6 +1,7 @@
 # Deployment
 
-The service runs on one server with Docker. Run every command from `part_a/api/` on that server.
+The service runs on one server with Docker. Run every command from `part_a/api/` on that server,
+where the `.env` is. The Dockerfiles and compose files are in `part_a/deploy/`.
 
 ```mermaid
 flowchart LR
@@ -31,6 +32,8 @@ docker compose -f ../deploy/docker-compose.prod.yaml run --rm setup
 curl https://your-domain/health
 ```
 
+The web app is then at `https://your-domain/`.
+
 Running `setup` again changes nothing. A new brand is added with
 `docker compose -f ../deploy/docker-compose.prod.yaml exec app python cli.py create-tenant <name>`.
 
@@ -57,9 +60,14 @@ RELEASE=<commit of the earlier release> docker compose -f ../deploy/docker-compo
 This starts the images that were built for that release, in a few seconds. It does not undo a
 migration. A release whose migration removes or renames something needs its own way back.
 
+It also needs the images of both the app and the web app. A release from before the web app was
+added has only the first, so this command cannot go back to it.
+
 ## Known limits
 
 - There is one app container, because it also runs the refund worker. A release therefore
   has a few seconds in which the proxy answers 502.
 - The payment mock keeps its refunds in memory. Restarting it makes it forget what it paid.
 - Nothing backs up the database volume.
+- Anyone can open the web app. It shows only the page to log in until a secret is given, and the
+  API checks that secret on every request.

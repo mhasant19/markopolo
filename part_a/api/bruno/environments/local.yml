@@ -4,9 +4,8 @@ variables:
     value: http://localhost:8000
   - name: tenant
     value: bytekart
-  # Written to the audit as the person who decided.
   - name: adminName
-    value: Rahim
+    value: Muhib
   - secret: true
     name: WEBHOOK_SECRET_KEY
   - secret: true

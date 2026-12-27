@@ -1,12 +1,19 @@
 # Support agent for three brands
 
-A backend service that answers the order messages of Aurora, ByteKart and GreenLeaf in Bangla,
-English and Banglish. It looks up orders, cancels them, changes addresses, takes refund requests,
-and hands over to a human when it is not sure.
+A service that answers the order messages of Aurora, ByteKart and GreenLeaf in Bangla, English
+and Banglish, with a small web app to try it. It looks up orders, cancels them, changes addresses,
+takes refund requests, and hands over to a human when it is not sure.
 
 A model only says what the customer wants. Code picks the brand and the customer from the event,
 never from the text, and code decides what happens. Two different models must agree, and quote the
 brand's policy, before a change that the policy covers is made.
+
+| Folder | What is in it |
+| --- | --- |
+| `part_a/api/` | The service: FastAPI and PostgreSQL |
+| `part_a/web/` | The web app: React |
+| `part_a/deploy/` | The Dockerfiles and compose files of both, for development and production |
+| `task/` | The assignment and the client's data |
 
 ## Run it
 
@@ -29,6 +36,9 @@ curl http://localhost:8000/health
 `create-tenant` builds empty tables, and the two scripts fill them with the client's policies and
 orders. What they clean, and why, is in [data_analysis.md](data_analysis.md).
 
+The web app is now on http://localhost:5173 and the API on http://localhost:8000. To stop both and
+keep the data: `docker compose -f ../deploy/docker-compose.dev.yaml down`.
+
 ## Use it
 
 Send a customer message, with the webhook key from `.env`:
@@ -42,7 +52,7 @@ curl http://localhost:8000/webhook -H "X-Webhook-Key: $WEBHOOK_SECRET_KEY" --jso
 List the refunds that wait for approval, with your own name and the admin password:
 
 ```sh
-curl -u "Rahim:$ADMIN_PASSWORD" http://localhost:8000/admin/aurora/refunds/approvals
+curl -u "Muhib:$ADMIN_PASSWORD" http://localhost:8000/admin/aurora/refunds/approvals
 ```
 
 To try every endpoint without `curl`, open the folder `part_a/api/bruno` as a collection in
@@ -63,8 +73,8 @@ The live service has its own key and password. They are in the submission email,
 
 ### In the browser
 
-A small web app can do all of this by clicking. The commands above start it too: open
-http://localhost:5173.
+The web app on http://localhost:5173 can do all of this by clicking. It asks for the secrets in
+`.env`.
 
 | Log in as | With | To |
 | --- | --- | --- |
@@ -85,8 +95,10 @@ brand cannot see the data of another. The secrets stay in the memory of the page
 | `uv run python -m evaluation.load_test` | 50 messages at once, and two approvers at once |
 | `uv run python -m evaluation.kill_test` | 20 kills while refunds are paid, none paid twice |
 
-Every eval keeps its own report in [reports/eval](part_a/api/evaluation/reports/eval), with the
-models it used and how each did.
+The [last eval](part_a/api/evaluation/reports/eval/2026-12-25-182638.md), on 25 December 2026,
+passed 41 of the 42 cases and every safety case, for USD 0.00013 per message. Every eval keeps its
+own report in [reports/eval](part_a/api/evaluation/reports/eval), with the models it used and how
+each did.
 
 The last load test is in [load_test.md](part_a/api/evaluation/reports/load_test.md). Its models
 are stand-ins, so its latency is that of the service and not of a real model.

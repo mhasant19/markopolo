@@ -1,6 +1,7 @@
 # Development
 
-Run every command from `part_a/api/`. You need `uv` and Docker.
+Run every command from `part_a/api/`, unless it says otherwise. You need `uv` and Docker. The
+Dockerfiles and compose files of the API and the web app are in `part_a/deploy/`.
 
 ## First run
 
@@ -65,6 +66,15 @@ To run only the app on the host instead: `uv run uvicorn src.main:app --reload`.
 To run only the web app on the host, with [Node.js](https://nodejs.org/en/download) and
 [pnpm](https://pnpm.io/installation), run `pnpm install` and `pnpm dev` in `part_a/web/`. For an
 API at another address: `API_URL=http://... pnpm dev`.
+
+## The web app
+
+- `part_a/web/src/` has one folder for each part of the page: messages, refunds, policies,
+  conversations and audit.
+- Every request goes through `api.ts`, to `/api/...` on the server of the page. That server passes
+  it on to the API, so the browser sees one website only.
+- `session.ts` holds the roles, the secrets and the list of brands. The API cannot list its brands,
+  so add a new one there too.
 
 ## Access
 
@@ -250,8 +260,8 @@ PostgreSQL to be running. They end with an error when a check fails.
 
 The `migrate` service brings every tenant that exists to the latest migration, then exits.
 It waits until PostgreSQL is healthy, and it runs each time the whole stack is started with
-`docker compose -f ../deploy/docker-compose.dev.yaml up -d`. It creates no tenants, so a new database
-still needs `create-tenant` once.
+`docker compose -f ../deploy/docker-compose.dev.yaml up -d`. It creates no tenants, so a new
+database still needs `create-tenant` once.
 
 To run it alone and wait for the result:
 
@@ -280,6 +290,15 @@ failure. To leave them out: `uv run pytest -k "not real_models"`.
 
 The tests apply the migrations to the test database themselves, and empty its tables before
 each test. They never touch the app database.
+
+For the web app, in `part_a/web/`:
+
+```sh
+pnpm test
+pnpm build
+```
+
+`pnpm build` also checks the types. CI checks only the API, so run these by hand.
 
 ## Database rules
 
