@@ -113,6 +113,54 @@ details .stack {
   overflow-wrap: anywhere;
 }
 
+/* The figures of the dashboard, a few to a row on a wide screen. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.figures {
+  margin: 0.75rem 0 0;
+}
+
+.figures > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.figures dt {
+  color: var(--muted);
+}
+
+.figures dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* The heading above the list says that these are alerts, so the colour is not the only sign. */
+.alerts {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alerts > li {
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 0.25rem solid var(--error);
+  border-radius: var(--radius);
+}
+
 .search {
   display: flex;
   flex-wrap: wrap;

@@ -3,6 +3,7 @@ import { type ComponentType, useState } from "react";
 import type { Api } from "./api.ts";
 import { AuditPage } from "./audit/AuditPage.tsx";
 import { PendingWorkPage } from "./conversations/PendingWorkPage.tsx";
+import { DashboardPage } from "./dashboard/DashboardPage.tsx";
 import { MessagesPage, type SentMessage } from "./messages/MessagesPage.tsx";
 import { PoliciesPage } from "./policies/PoliciesPage.tsx";
 import { ApprovalsPage } from "./refunds/ApprovalsPage.tsx";
@@ -12,6 +13,7 @@ import { BRANDS, canSendMessages, canUseAdmin, ROLE_NAMES, type Session } from "
 const MESSAGES = "Messages";
 
 const ADMIN_PAGES: Record<string, ComponentType<{ api: Api }>> = {
+  Dashboard: DashboardPage,
   Approvals: ApprovalsPage,
   "Unfinished refunds": UnfinishedRefundsPage,
   "Open work": PendingWorkPage,
