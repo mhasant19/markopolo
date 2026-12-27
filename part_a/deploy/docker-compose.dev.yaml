@@ -10,3 +10,4 @@ include:
   - dev/compose/postgres.yaml
   - dev/compose/migrate.yaml
   - dev/compose/app.yaml
+  - dev/compose/web.yaml

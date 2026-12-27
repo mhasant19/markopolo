@@ -45,7 +45,8 @@ docker compose -f ../deploy/docker-compose.dev.yaml up --watch
 curl http://localhost:8000/health
 ```
 
-This starts PostgreSQL, the payment mock, the migrations and the app, and reloads on changes:
+This starts PostgreSQL, the payment mock, the migrations, the app and the web app on
+http://localhost:5173, and reloads on changes:
 
 - A Python file in `src/` restarts the app. This also works without `--watch`, for example
   with `up -d`.
@@ -53,10 +54,17 @@ This starts PostgreSQL, the payment mock, the migrations and the app, and reload
   editing one that has already run changes nothing. Write a new migration outside the folder,
   or stop the watch, until it is finished.
 - `.env` restarts the app. `uv.lock` restarts the app and the migrations.
+- A file in `part_a/web/src/` updates the open page, also without `--watch`. After a change to
+  the packages or the settings of the web app, `--watch` builds its image again. Without it, add
+  `--build` to `up`.
 - The payment mock never reloads, because a restart makes it forget its refunds.
 
 To run only the app on the host instead: `uv run uvicorn src.main:app --reload`. Both use port
 8000, so run one at a time.
+
+To run only the web app on the host, with [Node.js](https://nodejs.org/en/download) and
+[pnpm](https://pnpm.io/installation), run `pnpm install` and `pnpm dev` in `part_a/web/`. For an
+API at another address: `API_URL=http://... pnpm dev`.
 
 ## Access
 

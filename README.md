@@ -63,15 +63,8 @@ The live service has its own key and password. They are in the submission email,
 
 ### In the browser
 
-A small web app in `part_a/web/` can do all of this by clicking. It needs
-[Node.js](https://nodejs.org/en/download) and [pnpm](https://pnpm.io/installation), and the API
-must be running:
-
-```sh
-cd part_a/web
-pnpm install
-pnpm dev        # then open http://localhost:5173
-```
+A small web app can do all of this by clicking. The commands above start it too: open
+http://localhost:5173.
 
 | Log in as | With | To |
 | --- | --- | --- |
@@ -81,8 +74,7 @@ pnpm dev        # then open http://localhost:5173
 
 There are no accounts yet. `ADMIN_PASSWORD` opens every brand. A password in
 `BRAND_ADMIN_PASSWORDS` opens the admin endpoints of its own brand only, so the admins of one
-brand cannot see the data of another. The secrets stay in the memory of the page. For an API at
-another address, start it with `API_URL=http://... pnpm dev`.
+brand cannot see the data of another. The secrets stay in the memory of the page.
 
 ## Proof
 

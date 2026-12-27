@@ -1,0 +1,29 @@
+# The web app, with hot reload. The browser follows every change in part_a/web/src.
+#
+# Changes outside src/ are followed only when the stack was started with `up --watch`.
+services:
+  web:
+    build:
+      context: ../../../web
+      dockerfile: ../deploy/web.Dockerfile
+      target: development
+    environment:
+      # The server of the web app passes the requests of the browser on to the API.
+      API_URL: http://app:8000
+    volumes:
+      - ../../../web/src:/opt/web/src:ro
+    ports:
+      # Published on this machine only.
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      - app
+    init: true
+    develop:
+      # These are inside the image, so it is built again.
+      watch:
+        - action: rebuild
+          path: ../../../web/pnpm-lock.yaml
+        - action: rebuild
+          path: ../../../web/vite.config.ts
+        - action: rebuild
+          path: ../../../web/index.html
