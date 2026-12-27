@@ -100,6 +100,7 @@ To try every endpoint without `curl`, open the folder `part_a/api/bruno` as a co
 | `POST /admin/{tenant}/conversations/handovers/{handover_id}/close` | Closes a handover a person has dealt with |
 | `GET` and `POST /admin/{tenant}/policies` | Lists the policy versions, or adds one with a start date |
 | `GET /admin/{tenant}/audit?order_id=` or `?event_id=` | Who or what decided, when, and from which inputs |
+| `GET /admin/{tenant}/dashboard?hours=` | Cost, latency, failures and pending approvals of the brand, with alerts |
 
 The live service has its own key and password. They are in the submission email, not here.
 

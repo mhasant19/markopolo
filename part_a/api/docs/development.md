@@ -70,7 +70,7 @@ API at another address: `API_URL=http://... pnpm dev`.
 ## The web app
 
 - `part_a/web/src/` has one folder for each part of the page: messages, refunds, policies,
-  conversations and audit.
+  conversations, audit and dashboard.
 - Every request goes through `api.ts`, to `/api/...` on the server of the page. That server passes
   it on to the API, so the browser sees one website only.
 - `session.ts` holds the roles, the secrets and the list of brands. The API cannot list its brands,
@@ -236,6 +236,28 @@ flowchart TD
 - `POST /admin/{tenant}/conversations/handovers/{handover_id}/close` takes a handover off that
   list once a person has dealt with it. The audit keeps who closed it. An unknown id gives 404,
   and a handover that is already closed gives 409. A closed handover cannot be opened again.
+
+## Dashboard
+
+`GET /admin/{tenant}/dashboard?hours=24` shows how one brand did over the last hours, from 1 hour
+to 30 days. It only reads. Nothing is stored for it: every figure is computed from the tables the
+brand already has.
+
+| Figure | Where it comes from |
+| --- | --- |
+| Messages and the wait for a reply | `events`, from the arrival of a message to its reply |
+| Messages stopped by an error | `handovers` opened because a message failed |
+| Messages no model could read | `events` whose stored reply says `degraded`. The failed ones are among them |
+| Stuck messages | `events` without a reply for over 5 minutes, whenever they arrived |
+| Cost and time of the models | `audit` entries with a latency. Each is one step in which a model was asked |
+| Refunds waiting for approval or for a person | `refunds`, as they are now |
+
+- A step without a known cost is left out of the total cost and counted on its own, so the total
+  can be too low but never invented.
+- A webhook request that got the "send again" answer was never stored, so it is in the log only.
+- `alerts` lists each figure beyond its limit. The limits are in `src/config/constants.py`, next
+  to the other limits. Nothing is sent anywhere: an alert shows while someone looks.
+- The web app shows this as its Dashboard page and loads it again every 30 seconds.
 
 ## Eval, load test and kill test
 

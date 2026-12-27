@@ -1,0 +1,16 @@
+info:
+  name: Dashboard of the brand
+  type: http
+  seq: 11
+
+http:
+  method: GET
+  url: "{{baseUrl}}/admin/{{tenant}}/dashboard?hours=24"
+  params:
+    - name: hours
+      value: "24"
+      type: query
+  auth: inherit
+
+docs: |-
+  The figures cover the last `hours` hours. The alerts are the figures beyond their limits.

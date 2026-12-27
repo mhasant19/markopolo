@@ -40,6 +40,7 @@ flowchart TD
 ```
 
 Every module also writes to `audit`, in the same transaction as the change it describes.
+`dashboard` only reads: it asks `audit`, `conversations` and `refunds` for the figures of a brand.
 
 ## Decisions
 
