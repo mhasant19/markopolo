@@ -1,4 +1,19 @@
-# The app checks the webhook key and the admin passwords itself. This only adds HTTPS.
+# The app checks the webhook key and the admin passwords itself. This only adds HTTPS, and
+# decides whether the web app or the API answers.
 {$SITE_ADDRESS} {
-	reverse_proxy app:8000
+	# The web app is one page and its assets.
+	@web path / /index.html /assets/*
+	handle @web {
+		reverse_proxy web:8080
+	}
+
+	# The web app calls the API under /api, as it does in development.
+	handle_path /api/* {
+		reverse_proxy app:8000
+	}
+
+	# Everything else is the API itself: /webhook, /admin and /health.
+	handle {
+		reverse_proxy app:8000
+	}
 }

@@ -5,14 +5,17 @@ The service runs on one server with Docker. Run every command from `part_a/api/`
 ```mermaid
 flowchart LR
     Internet --> Proxy
+    Proxy --> Web[Web app]
     Proxy --> App
     App --> PostgreSQL
     App --> Payments[Payment mock]
     App --> Models[Model providers]
 ```
 
-Only the proxy can be reached from the internet. It adds HTTPS and passes every request to the
-app, which checks the webhook key and the admin passwords itself.
+Only the proxy can be reached from the internet. It adds HTTPS. The address itself opens the web
+app, which is static files without any secret. Every other path, such as `/webhook` and `/admin`,
+goes to the app, which checks the webhook key and the admin passwords itself. The web app calls
+the same endpoints under `/api`.
 
 ## First start
 
@@ -39,7 +42,8 @@ RELEASE=$(git rev-parse --short HEAD) docker compose -f ../deploy/docker-compose
 ```
 
 - Run the checks and the eval before a release. See "Checks" in the development guide.
-- `RELEASE` names the image, so the image of every earlier release stays on the server.
+- `RELEASE` names the images of the app and the web app, so those of every earlier release stay
+  on the server.
 - The app applies new migrations when it starts. `--wait` fails when the new app does not
   become healthy.
 - A message or refund that the restart interrupts is finished when the app is up again.
@@ -50,7 +54,7 @@ RELEASE=$(git rev-parse --short HEAD) docker compose -f ../deploy/docker-compose
 RELEASE=<commit of the earlier release> docker compose -f ../deploy/docker-compose.prod.yaml up -d --no-build --wait
 ```
 
-This starts the image that was built for that release, in a few seconds. It does not undo a
+This starts the images that were built for that release, in a few seconds. It does not undo a
 migration. A release whose migration removes or renames something needs its own way back.
 
 ## Known limits

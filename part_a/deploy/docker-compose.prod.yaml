@@ -9,6 +9,7 @@ include:
   - prod/compose/postgres.yaml
   - prod/compose/payments.yaml
   - prod/compose/app.yaml
+  - prod/compose/web.yaml
   - path: prod/compose/proxy.yaml
     # Where SITE_ADDRESS is.
     env_file: ../api/.env

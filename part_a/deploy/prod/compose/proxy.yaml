@@ -1,5 +1,5 @@
 # The only container that the internet can reach. It gets its own HTTPS certificate for
-# SITE_ADDRESS and passes every request on to the app.
+# SITE_ADDRESS and passes every request on to the web app or to the API.
 services:
   proxy:
     image: caddy:2-alpine
@@ -14,6 +14,8 @@ services:
       - caddy_data:/data
     depends_on:
       app:
+        condition: service_healthy
+      web:
         condition: service_healthy
     restart: unless-stopped
 

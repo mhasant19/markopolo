@@ -1,0 +1,16 @@
+# The web app: static files only. It holds no secrets, and the proxy is the only way to it.
+services:
+  web:
+    build:
+      context: ../../../web
+      dockerfile: ../deploy/web.Dockerfile
+    # Named like the image of the app, so that a rollback brings back both.
+    image: markopolo_fde_web:${RELEASE:-latest}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    read_only: true
+    init: true
+    restart: unless-stopped
