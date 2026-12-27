@@ -8,6 +8,9 @@ A model only says what the customer wants. Code picks the brand and the customer
 never from the text, and code decides what happens. Two different models must agree, and quote the
 brand's policy, before a change that the policy covers is made.
 
+The service is live at **https://45-32-112-182.sslip.io**. The web app opens there, and the API
+answers at the same address.
+
 | Folder | What is in it |
 | --- | --- |
 | `part_a/api/` | The service: FastAPI and PostgreSQL |
