@@ -24,10 +24,42 @@ docs:
     Every endpoint of the app, for trying them by hand.
 
     1. Start the app and create the brands, as the README describes.
-    2. Choose the environment `local`. Set its secrets `WEBHOOK_SECRET_KEY` and `ADMIN_PASSWORD`
-       to the values in `part_a/api/.env`. Bruno keeps them on this machine, outside these files.
+    2. Set the key and the password, as described below.
     3. Send the requests one by one. Do not run the whole collection: it also approves a refund
        and adds a policy version.
+
+    ## Set the key and the password
+
+    1. Choose the environment `local` in the environment list at the top right.
+    2. Open the same list again and choose Configure.
+    3. Fill in `WEBHOOK_SECRET_KEY` and `ADMIN_PASSWORD` with the values in `part_a/api/.env`,
+       then save.
+
+    Both are marked as secret, so Bruno keeps their values on this machine and writes only their
+    names to these files.
+
+    Do not type the key or the password in the Auth tab of the collection, a folder or a request.
+    Bruno writes what is typed there into these files, which are in git. The requests already
+    send both: the admin folder uses `{{adminName}}` and `{{ADMIN_PASSWORD}}`, and the webhook
+    requests send `{{WEBHOOK_SECRET_KEY}}` in the `X-Webhook-Key` header.
+
+    ## The other variables
+
+    These are plain values of the environment and hold no secret.
+
+    - `tenant`: the brand the requests go to.
+    - `adminName`: written to the audit as the person who decided.
+    - `baseUrl`: where the app runs.
+
+    ## A brand's own password
+
+    Put the password of one brand from `BRAND_ADMIN_PASSWORDS` in `ADMIN_PASSWORD` and set
+    `tenant` to that brand. Every other brand then answers 401.
+
+    ## The live service
+
+    Create a second environment with the address of the live service as `baseUrl`. Add the live
+    key and password to it, and mark both as secret before typing their values.
   type: text/markdown
 bundled: false
 extensions: {}
