@@ -7,7 +7,12 @@ from fastapi.testclient import TestClient
 
 from src.modules.conversations.infrastructure.conversations_models import Handover
 from tests.conftest import SIGNED_IN, OpenTenantSession
-from tests.fixtures.row_builders import build_audit_entry, build_event
+from tests.fixtures.row_builders import (
+    build_audit_entry,
+    build_event,
+    build_order,
+    build_refund,
+)
 
 
 async def test_dashboard_shows_what_the_models_cost_in_the_period(
@@ -82,6 +87,35 @@ async def test_dashboard_shows_how_the_messages_were_handled(
         "average_wait_ms": 1500,
         "p95_wait_ms": 1950,
     }
+
+
+async def test_dashboard_shows_the_refunds_that_wait_for_a_person(
+    client: TestClient, open_tenant_session: OpenTenantSession
+) -> None:
+    session = await open_tenant_session("aurora")
+    waiting_since = datetime(2026, 12, 20, tzinfo=UTC)
+    order_ids = ["ORD-2001", "ORD-2002", "ORD-2003", "ORD-2004"]
+    session.add_all(build_order(order_id=order_id) for order_id in order_ids)
+    await session.flush()
+    session.add_all(
+        build_refund(order_id=order_id, idempotency_key=order_id, **values)
+        for order_id, values in zip(
+            order_ids,
+            [
+                {"status": "pending_approval", "created_at": waiting_since},
+                {"status": "pending_approval"},
+                {"status": "needs_human"},
+                {"status": "succeeded"},
+            ],
+            strict=True,
+        )
+    )
+    await session.commit()
+
+    refunds = client.get("/admin/aurora/dashboard", auth=SIGNED_IN).json()["refunds"]
+
+    assert (refunds["pending_approval_count"], refunds["needing_person_count"]) == (2, 1)
+    assert datetime.fromisoformat(refunds["oldest_pending_approval_at"]) == waiting_since
 
 
 def test_period_must_be_at_least_one_hour(client: TestClient) -> None:
