@@ -18,6 +18,7 @@ from src.modules.conversations.infrastructure.unfinished_messages import (
 )
 from src.modules.conversations.presentation.conversations_router import conversations_router
 from src.modules.conversations.presentation.webhook_router import webhook_router
+from src.modules.dashboard.presentation.dashboard_router import dashboard_router
 from src.modules.policies.application.policy_check_service import PolicyCheckService
 from src.modules.policies.presentation.policies_router import policies_router
 from src.modules.refunds.infrastructure.payment_client import PaymentClient
@@ -66,6 +67,7 @@ def create_application(settings: Settings) -> FastAPI:
     app.include_router(webhook_router)
     app.include_router(conversations_router)
     app.include_router(audit_router)
+    app.include_router(dashboard_router)
     app.include_router(policies_router)
     app.include_router(refunds_router)
 

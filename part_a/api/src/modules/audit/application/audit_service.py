@@ -1,12 +1,13 @@
 """Records decisions, and finds them again."""
 
 from collections.abc import Iterable
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.audit.application.audit_dto import AuditEntryDTO
+from src.modules.audit.application.audit_dto import AuditEntryDTO, ModelUseDTO
 from src.modules.audit.domain.audit_words import ActorType
 from src.modules.audit.infrastructure.audit_models import AuditEntry
 from src.modules.audit.infrastructure.audit_query import AuditQuery
@@ -64,6 +65,11 @@ class AuditService:
         """Return every decision one customer message caused, oldest first."""
 
         return _to_dtos(await self._audit_query.find_by_event(event_id))
+
+    async def summarise_model_use(self, since: datetime) -> ModelUseDTO:
+        """Return what the models cost and how long they took, from `since` until now."""
+
+        return ModelUseDTO.model_validate(await self._audit_query.summarise_model_use(since))
 
 
 def _to_dtos(entries: Iterable[AuditEntry]) -> list[AuditEntryDTO]:

@@ -29,6 +29,10 @@ EVENT_ID_MAX_CHARACTERS = 200
 MESSAGE_MAX_CHARACTERS = 4_000
 ADDRESS_MAX_CHARACTERS = 300
 
+# The dashboard shows the last so many hours.
+DASHBOARD_DEFAULT_PERIOD_HOURS = 24
+DASHBOARD_MAX_PERIOD_HOURS = 24 * 30
+
 # Database connections. A request beyond the 60 connections waits for one.
 DATABASE_POOL_SIZE = 20
 DATABASE_POOL_MAX_OVERFLOW = 40
