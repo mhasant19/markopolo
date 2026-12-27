@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from src.modules.audit.application.audit_service import AuditService
 from src.modules.conversations.application.message_figures_service import MessageFiguresService
 from src.modules.dashboard.application.dashboard_dto import DashboardDTO, RefundFiguresDTO
+from src.modules.dashboard.domain.alert_rules import BrandFigures, find_alerts
 from src.modules.refunds.application.refund_requests_service import RefundRequestsService
 from src.modules.refunds.domain.refund_words import RefundStatus
 
@@ -25,19 +26,31 @@ class DashboardService:
     async def report(self, period_hours: int) -> DashboardDTO:
         """Return the brand's figures over the last `period_hours` hours."""
 
-        since = datetime.now(UTC) - timedelta(hours=period_hours)
+        now = datetime.now(UTC)
+        since = now - timedelta(hours=period_hours)
+        messages = await self._message_figures_service.summarise(since)
         model_use = await self._audit_service.summarise_model_use(since)
+        refunds = await self._count_waiting_refunds()
+        average_cost_per_message_usd = (
+            model_use.total_cost_usd / model_use.message_count if model_use.message_count else None
+        )
+        figures = BrandFigures(
+            message_count=messages.message_count,
+            degraded_message_count=messages.degraded_message_count,
+            stuck_message_count=messages.stuck_message_count,
+            refund_needing_person_count=refunds.needing_person_count,
+            oldest_pending_approval_at=refunds.oldest_pending_approval_at,
+            p95_wait_ms=messages.p95_wait_ms,
+            average_cost_per_message_usd=average_cost_per_message_usd,
+        )
 
         return DashboardDTO(
             period_hours=period_hours,
-            messages=await self._message_figures_service.summarise(since),
+            messages=messages,
             model_use=model_use,
-            refunds=await self._count_waiting_refunds(),
-            average_cost_per_message_usd=(
-                model_use.total_cost_usd / model_use.message_count
-                if model_use.message_count
-                else None
-            ),
+            refunds=refunds,
+            average_cost_per_message_usd=average_cost_per_message_usd,
+            alerts=find_alerts(figures, now),
         )
 
     async def _count_waiting_refunds(self) -> RefundFiguresDTO:

@@ -34,6 +34,14 @@ DASHBOARD_DEFAULT_PERIOD_HOURS = 24
 DASHBOARD_MAX_PERIOD_HOURS = 24 * 30
 # A message is answered within a minute at worst. One without a reply for this long is stuck.
 MESSAGE_STUCK_AFTER_SECONDS = 300
+# The dashboard raises an alert while a figure of the period it shows is beyond its limit.
+# The cost has its limit above, MAX_AVERAGE_COST_PER_MESSAGE_USD.
+ALERT_P95_WAIT_MS = 10_000
+# The share of the messages that no model could read.
+ALERT_DEGRADED_MESSAGE_SHARE = Decimal("0.05")
+# With fewer messages than this, a single bad message would raise the alert.
+ALERT_DEGRADED_SHARE_MIN_MESSAGES = 20
+ALERT_APPROVAL_WAIT_HOURS = 24
 
 # Database connections. A request beyond the 60 connections waits for one.
 DATABASE_POOL_SIZE = 20

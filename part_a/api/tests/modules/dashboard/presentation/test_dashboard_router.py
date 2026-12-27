@@ -112,10 +112,19 @@ async def test_dashboard_shows_the_refunds_that_wait_for_a_person(
     )
     await session.commit()
 
-    refunds = client.get("/admin/aurora/dashboard", auth=SIGNED_IN).json()["refunds"]
+    dashboard = client.get("/admin/aurora/dashboard", auth=SIGNED_IN).json()
+    refunds = dashboard["refunds"]
 
     assert (refunds["pending_approval_count"], refunds["needing_person_count"]) == (2, 1)
     assert datetime.fromisoformat(refunds["oldest_pending_approval_at"]) == waiting_since
+    assert dashboard["alerts"] == [
+        {"name": "refunds_need_person", "message": "Refunds that could not be paid: 1"},
+        {
+            "name": "approval_waiting_long",
+            "message": "A refund has waited for approval for over 24 hours",
+        },
+    ]
+    assert client.get("/admin/bytekart/dashboard", auth=SIGNED_IN).json()["alerts"] == []
 
 
 def test_period_must_be_at_least_one_hour(client: TestClient) -> None:
