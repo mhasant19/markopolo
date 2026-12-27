@@ -18,6 +18,35 @@ answers at the same address.
 | `part_a/deploy/` | The Dockerfiles and compose files of both, for development and production |
 | `task/` | The assignment and the client's data |
 
+## How a message is decided
+
+```mermaid
+flowchart TD
+    M[Customer message] -->|CustomerMessage| L1[LLM 1 reads what the customer wants]
+    L1 -->|IntentReading| C{Code checks who owns the order and if the request is possible}
+    C -->|Question or order lookup| A[Answer it]
+    C -->|Not possible| N[Refuse and say so]
+    C -->|Not sure| H[A human decides]
+    C -->|Change or refund as PolicyQuestion| J1[LLM 2 judges it by the policy]
+    C -->|Change or refund as PolicyQuestion| J2[LLM 3 judges it by the policy]
+    J1 -->|JudgeResult| V{Code compares the two answers}
+    J2 -->|JudgeResult| V
+    V -->|PolicyDecision refused| N
+    V -->|PolicyDecision needs human| H
+    V -->|PolicyDecision allowed| B{Refund above BDT 2000}
+    B -->|No| D[Do it]
+    B -->|Yes| H
+```
+
+The names on the arrows are the classes that carry the data. `CustomerMessage` holds the text, the
+policy and the customer's own orders. `IntentReading` holds the `Intent`: what is asked, for which
+order, and in which language. Every path ends in a `WebhookReplyDTO`, the reply to the customer.
+
+A change is a cancellation or a new address. The two judges are different models. They see the
+policy and the order, never the message, and must quote the policy to allow or refuse. A human
+decides when their answers differ or one is missing. When the policy says nothing, a change goes
+ahead and a refund goes to a human. A fourth model stands in when one of the three is unavailable.
+
 ## Run it
 
 You need [Docker](https://docs.docker.com/get-docker/),
