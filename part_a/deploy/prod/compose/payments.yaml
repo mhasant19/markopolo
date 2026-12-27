@@ -9,7 +9,7 @@ services:
     image: python:3.13-slim
     command: ["python3", "/srv/mock_payments.py"]
     volumes:
-      - ../../../../../task/data/mock_payments.py:/srv/mock_payments.py:ro
+      - ../../../../task/data/mock_payments.py:/srv/mock_payments.py:ro
     user: "65534:65534"
     read_only: true
     # Forwards the stop signal, so that a stop does not wait ten seconds.

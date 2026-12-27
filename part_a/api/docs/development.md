@@ -7,7 +7,7 @@ Run every command from `part_a/api/`. You need `uv` and Docker.
 ```sh
 cp .env.local.example .env
 uv sync
-docker compose -f docker-compose.dev.yaml up -d --wait postgres
+docker compose -f ../deploy/docker-compose.dev.yaml up -d --wait postgres
 uv run cli.py create-tenant aurora bytekart greenleaf
 ```
 
@@ -41,7 +41,7 @@ The two policy judges and the fallback must be three different models, or the ap
 start. The primary may be the same model as one of them.
 
 ```sh
-docker compose -f docker-compose.dev.yaml up --watch
+docker compose -f ../deploy/docker-compose.dev.yaml up --watch
 curl http://localhost:8000/health
 ```
 
@@ -242,13 +242,13 @@ PostgreSQL to be running. They end with an error when a check fails.
 
 The `migrate` service brings every tenant that exists to the latest migration, then exits.
 It waits until PostgreSQL is healthy, and it runs each time the whole stack is started with
-`docker compose -f docker-compose.dev.yaml up -d`. It creates no tenants, so a new database
+`docker compose -f ../deploy/docker-compose.dev.yaml up -d`. It creates no tenants, so a new database
 still needs `create-tenant` once.
 
 To run it alone and wait for the result:
 
 ```sh
-docker compose -f docker-compose.dev.yaml run --rm migrate
+docker compose -f ../deploy/docker-compose.dev.yaml run --rm migrate
 ```
 
 A service that needs the tables must depend on `migrate` with the condition

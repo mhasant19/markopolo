@@ -3,7 +3,7 @@ services:
   postgres:
     image: postgres:17-alpine
     # POSTGRES_USER, POSTGRES_PASSWORD and POSTGRES_DB. They must match DATABASE_URL.
-    env_file: ../../../.env
+    env_file: ../../../api/.env
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

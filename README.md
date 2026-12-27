@@ -18,11 +18,11 @@ command runs in `part_a/api/`.
 cd part_a/api
 cp .env.local.example .env      # then fill in the empty values
 uv sync
-docker compose -f docker-compose.dev.yaml up -d --wait postgres
+docker compose -f ../deploy/docker-compose.dev.yaml up -d --wait postgres
 uv run cli.py create-tenant aurora bytekart greenleaf
 uv run python -m scripts.process_policies
 uv run python -m scripts.process_orders
-docker compose -f docker-compose.dev.yaml up -d
+docker compose -f ../deploy/docker-compose.dev.yaml up -d
 curl http://localhost:8000/health
 ```
 

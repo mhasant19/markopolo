@@ -23,19 +23,19 @@ app, which checks the webhook key and the admin passwords itself.
 4. Start the stack, and load the client's brands, policies and orders once:
 
 ```sh
-docker compose -f docker-compose.prod.yaml up -d --build --wait
-docker compose -f docker-compose.prod.yaml run --rm setup
+docker compose -f ../deploy/docker-compose.prod.yaml up -d --build --wait
+docker compose -f ../deploy/docker-compose.prod.yaml run --rm setup
 curl https://your-domain/health
 ```
 
 Running `setup` again changes nothing. A new brand is added with
-`docker compose -f docker-compose.prod.yaml exec app python cli.py create-tenant <name>`.
+`docker compose -f ../deploy/docker-compose.prod.yaml exec app python cli.py create-tenant <name>`.
 
 ## A release
 
 ```sh
 git pull
-RELEASE=$(git rev-parse --short HEAD) docker compose -f docker-compose.prod.yaml up -d --build --wait
+RELEASE=$(git rev-parse --short HEAD) docker compose -f ../deploy/docker-compose.prod.yaml up -d --build --wait
 ```
 
 - Run the checks and the eval before a release. See "Checks" in the development guide.
@@ -47,7 +47,7 @@ RELEASE=$(git rev-parse --short HEAD) docker compose -f docker-compose.prod.yaml
 ## A rollback
 
 ```sh
-RELEASE=<commit of the earlier release> docker compose -f docker-compose.prod.yaml up -d --no-build --wait
+RELEASE=<commit of the earlier release> docker compose -f ../deploy/docker-compose.prod.yaml up -d --no-build --wait
 ```
 
 This starts the image that was built for that release, in a few seconds. It does not undo a

@@ -1,6 +1,6 @@
 # Creates the client's three brands and loads their policies and orders. Run it by hand, once:
 #
-#   docker compose -f docker-compose.prod.yaml run --rm setup
+#   docker compose -f ../deploy/docker-compose.prod.yaml run --rm setup
 #
 # Running it again changes nothing: brands, policy versions and orders that exist are kept.
 # The data files are not in the app image, so this mounts the repository instead.
@@ -16,13 +16,13 @@ services:
         uv run --frozen --no-dev cli.py create-tenant aurora bytekart greenleaf &&
         uv run --frozen --no-dev python -m scripts.process_policies &&
         uv run --frozen --no-dev python -m scripts.process_orders
-    env_file: ../../../.env
+    env_file: ../../../api/.env
     environment:
       # Kept out of the mounted folder, which is read-only.
       UV_PROJECT_ENVIRONMENT: /opt/venv
       UV_LINK_MODE: copy
     volumes:
-      - ../../../../..:/repository:ro
+      - ../../../..:/repository:ro
     depends_on:
       postgres:
         condition: service_healthy

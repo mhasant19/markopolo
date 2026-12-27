@@ -1,13 +1,14 @@
-# The web app, built from the Dockerfile. It applies the migrations before it starts, and it
+# The API, built from api.Dockerfile. It applies the migrations before it starts, and it
 # also runs the refund worker, so there must be exactly one of it.
 services:
   app:
     build:
-      context: ../../..
+      context: ../../../api
+      dockerfile: ../deploy/api.Dockerfile
     # RELEASE names the image, so that the image of an earlier release stays on the server
     # for a rollback.
     image: markopolo_fde:${RELEASE:-latest}
-    env_file: ../../../.env
+    env_file: ../../../api/.env
     depends_on:
       postgres:
         condition: service_healthy

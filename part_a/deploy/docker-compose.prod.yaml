@@ -1,0 +1,15 @@
+# Production entrypoint. Each service is defined in its own file under prod/compose.
+# The deployment guide in part_a/api/docs explains the first start, a release and a rollback.
+# Run it from part_a/api, where the .env is.
+#
+#   docker compose -f ../deploy/docker-compose.prod.yaml up -d --build --wait
+name: markopolo_fde
+
+include:
+  - prod/compose/postgres.yaml
+  - prod/compose/payments.yaml
+  - prod/compose/app.yaml
+  - path: prod/compose/proxy.yaml
+    # Where SITE_ADDRESS is.
+    env_file: ../api/.env
+  - prod/compose/setup.yaml

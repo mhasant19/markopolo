@@ -20,7 +20,7 @@ services:
       # The cache and the environment are on different filesystems, so files are copied.
       UV_LINK_MODE: copy
     volumes:
-      - ../../../:/app:ro
+      - ../../../api:/app:ro
       # Keeps the installed packages, so only the first run downloads them.
       - migrate_venv:/opt/venv
     depends_on:
@@ -32,12 +32,12 @@ services:
       # `up --watch`. The files are mounted, so only a new run is needed.
       watch:
         - action: restart
-          path: ../../../migrations
+          path: ../../../api/migrations
           ignore:
             # Running Alembic on the host writes here.
             - "**/__pycache__"
         - action: restart
-          path: ../../../uv.lock
+          path: ../../../api/uv.lock
 
 volumes:
   migrate_venv:

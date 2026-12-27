@@ -1,0 +1,12 @@
+# Local development entrypoint. Each service is defined in its own file under dev/compose.
+# Run it from part_a/api, where the .env is.
+#
+#   docker compose -f ../deploy/docker-compose.dev.yaml up -d
+#   docker compose -f ../deploy/docker-compose.dev.yaml down
+name: markopolo_fde_dev
+
+include:
+  - dev/compose/payments.yaml
+  - dev/compose/postgres.yaml
+  - dev/compose/migrate.yaml
+  - dev/compose/app.yaml

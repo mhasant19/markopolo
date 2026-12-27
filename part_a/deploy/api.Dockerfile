@@ -1,4 +1,5 @@
-# The production image of the web app. Development does not use it: see docker-compose.dev.yaml.
+# The production image of the API, built from the folder part_a/api. Development does not use
+# it: see dev/compose/app.yaml.
 
 FROM ghcr.io/astral-sh/uv:python3.13-bookworm-slim AS dependencies
 

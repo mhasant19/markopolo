@@ -1,4 +1,4 @@
-# The web app, with hot reload. Uvicorn restarts it whenever a Python file in src/ changes.
+# The API, with hot reload. Uvicorn restarts it whenever a Python file in src/ changes.
 #
 # Changes outside src/ are followed only when the stack was started with `up --watch`.
 services:
@@ -26,7 +26,7 @@ services:
       # The cache and the environment are on different filesystems, so files are copied.
       UV_LINK_MODE: copy
     volumes:
-      - ../../../:/app:ro
+      - ../../../api:/app:ro
       # Not shared with migrate, so the two never install packages into one place at once.
       - app_venv:/opt/venv
     ports:
@@ -43,9 +43,9 @@ services:
       # The files are mounted, so a restart is enough to pick them up.
       watch:
         - action: restart
-          path: ../../../.env
+          path: ../../../api/.env
         - action: restart
-          path: ../../../uv.lock
+          path: ../../../api/uv.lock
 
 volumes:
   app_venv:
